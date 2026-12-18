@@ -40,6 +40,15 @@ try:
                             permissions=["clipboard-read", "clipboard-write"])
         # thumbnails are not fetched in tests
         ctx.route("**/i.ytimg.com/**", lambda r: r.fulfill(status=200, content_type="image/gif", body=b"GIF89a\x01\x00\x01\x00\x00\x00\x00;"))
+        # video dates are made relative to today, except the one meant to be too old
+        def vids(route):
+            import datetime as dt
+            d = json.loads((FIX / "dev-feed" / "videos.json").read_text()); now = dt.datetime.now(dt.timezone.utc)
+            for ch in d["channels"]:
+                for i, v in enumerate(ch["videos"]):
+                    if v["id"] != "ddddddddddd": v["published"] = (now - dt.timedelta(days=1 + i)).isoformat()
+            route.fulfill(status=200, content_type="application/json", body=json.dumps(d))
+        ctx.route("**/dev-feed/videos.json", vids)
         pg = ctx.new_page()
         errors = []
         pg.on("pageerror", lambda e: errors.append(str(e)))
@@ -62,7 +71,7 @@ try:
         check(labels == ["early signals", "models", "builders", "where ai is landing", "also today", "keep learning"], f"AI sections in email order: {labels}")
         s = pg.locator('.neb[data-id="spirit"]')
         check("Meditation" in s.inner_text() and "Romans" in s.inner_text(), "Romans 8 plan loads from the bundled file")
-        for bad in ("Maya", "Theo", "Ines", "Pass on", "github", "Feed key"):
+        for bad in ("Maya", "Theo", "Ines", "Pass on", "github", "Feed key", "What stood out"):
             check(bad.lower() not in pg.content().lower(), f"nothing left of: {bad}")
 
         pg.locator("#tabs button", has_text="Markets").click(); pg.wait_for_timeout(500)
@@ -74,6 +83,12 @@ try:
         check(up.get_attribute("aria-pressed") == "true", "vote up marks the button")
         votes = pg.evaluate("JSON.parse(localStorage.getItem('neb.votes'))")
         check(len(votes) == 1 and list(votes.values())[0]["topic"] == "markets:stories", "vote saved with its topic")
+        look = m.locator("select[data-look]")
+        check(look.locator("option").count() == 2, "Markets day picker lists the logged days")
+        look.select_option("2026-12-16"); pg.wait_for_timeout(300)
+        check("December 16" in m.locator("h1").inner_text() and "An earlier day" in m.inner_text(), "picking an earlier day shows that brief")
+        check("$639.83" in m.locator("table").inner_text(), "the earlier day's own ETF prices")
+        m.locator("select[data-look]").select_option("2026-12-17"); pg.wait_for_timeout(300)
         pg.locator("#tabs button", has_text="AI").click(); pg.wait_for_timeout(500)
         pg.screenshot(path=str(SHOTS / "2-ai.png"))
 
@@ -87,11 +102,12 @@ try:
         check("2026-12-01" not in dates and "2026-12-16" in dates, "Explore keeps the 7 days up to the newest brief")
         first = pg.locator("#shelf .page").first
         check(first.locator("button[data-t]").first.get_attribute("data-t") == "markets:stories", "voted-up topic ranks first")
-        check(first.locator(".vid").count() >= 1 and "i.ytimg.com" in first.locator(".vid img").first.get_attribute("src"), "For you mixes in a video")
+        check(first.locator(".vid").count() == 1 and "i.ytimg.com" in first.locator(".vid img").first.get_attribute("src"), "For you mixes in exactly one video")
         pg.screenshot(path=str(SHOTS / "3-explore.png"))
         first.locator('button[data-t="ai:models"]').click(); pg.wait_for_timeout(300)
         check(pg.locator("#read h1").inner_text() == "Models", "topic page opens")
-        check(pg.locator("#read .vid").count() == 2, "topic page shows its approved channel's videos")
+        check(pg.locator("#read .vid").count() == 2, "topic page: at most 2 videos, one per channel")
+        check("Old talk" not in pg.locator("#read").inner_text(), "videos older than 7 days stay out")
         check("youtube.com/watch?v=aaaaaaaaaaa" in pg.locator("#read .vid").first.get_attribute("href"), "video links to YouTube")
         pg.screenshot(path=str(SHOTS / "4-topic.png"))
         pg.locator('#read [data-a="follow"]').click(); pg.wait_for_timeout(300)
@@ -122,9 +138,13 @@ try:
         cnt = pg.locator("#count").inner_text()
         check(cnt.endswith("Los Angeles time"), f"times follow this Mac's zone: {cnt}")
         pg.locator('[data-pane="feedPane"]').click()
+        pg.locator('#theme button[data-t="dark"]').click()
+        check(pg.evaluate("document.documentElement.dataset.theme") == "dark", "Dark switch sets dark")
+        pg.locator('#theme button[data-t="system"]').click()
+        check(pg.evaluate("!document.documentElement.dataset.theme"), "System follows the Mac again")
         info = pg.locator("#feedInfo").inner_text()
         check("backed up" in info, "Connection shows the last backup")
-        check("2 of 3 channels found; not found: Broken" in info, f"Connection names a YouTube channel it couldn't find: {info[-80:]}")
+        check("3 of 4 channels found; not found: Broken" in info, f"Connection names a YouTube channel it couldn't find: {info[-80:]}")
         pg.screenshot(path=str(SHOTS / "5-settings.png"), full_page=True)
 
         # another device saves newer data; nothing changed here since: Sync takes it

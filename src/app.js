@@ -49,17 +49,18 @@ const toEntry=r=>{const secs=new Map();
  return e};
 /* the newest record of each brief becomes Today; the last 7 days of sections become Explore topics */
 const fromRecords=recs=>{recs=recs.filter(r=>r&&TITLE[r.brief]&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)).sort((a,b)=>b.date.localeCompare(a.date));
- const briefs={};for(const r of recs)if(!briefs[r.brief])briefs[r.brief]=toEntry(r);
+ const briefs={},days={};for(const r of recs){const e=toEntry(r);if(!briefs[r.brief])briefs[r.brief]=e;(days[r.brief]??=[]).length<7&&days[r.brief].push(e)}
  const newest=recs[0]?.date,since=newest?new Date(new Date(newest).getTime()-7*864e5).toISOString().slice(0,10):'',topics=new Map();
  for(const r of recs){if(r.date<since)continue;for(const s of toEntry(r).sections){if(NOT_TOPICS.has(s.key))continue;const key=r.brief+':'+s.key;
   if(!topics.has(key))topics.set(key,{key,brief:r.brief,name:s.label,kind:BRIEF_KIND[r.brief],items:[]});const t=topics.get(key);
   for(const it of s.items)if(t.items.length<6&&!t.items.some(x=>x.id===it.id))t.items.push({...it,date:r.date})}}
- return [{v:1,briefs},{v:1,topics:[...topics.values()].sort((a,b)=>b.items.length-a.items.length)}]};
+ return [{v:1,briefs,days},{v:1,topics:[...topics.values()].sort((a,b)=>b.items.length-a.items.length)}]};
 const ERR={not_connected:'Connect the sheet in Settings → Connection',denied:'The sheet refused the key. Check it in Settings → Connection',offline:'Offline',bad_url:'That isn’t the sheet’s web app address'};
 let fetching=null;
 const refresh=(quiet=true)=>fetching||(fetching=(async()=>{
  try{const o=await call('briefs');const[a,b]=fromRecords(o.records||[]);
   const changed=JSON.stringify(a)!==JSON.stringify(FEED)||JSON.stringify(b)!==JSON.stringify(EXPLORE);
+  if(a.briefs&&JSON.stringify(a.briefs)!==JSON.stringify(FEED?.briefs))for(const k in looking)delete looking[k];
   FEED=a;EXPLORE=b;keep('neb.feed.today',a);keep('neb.feed.explore',b);fstate={at:Date.now(),ok:true,err:''};
   await refreshVideos();if(changed)redraw();if(!quiet)toast('Synced. Briefs up to date')}
  catch(err){const m=String(err?.message||err);fstate={...fstate,ok:false,err:m.slice(0,160)};if(!quiet)toast(ERR[m]||(FEED?'Couldn’t sync. Showing your saved copy':'Couldn’t reach the sheet'))}
@@ -95,21 +96,25 @@ let votes=load('neb.votes',{});
 const UP='<path d="M12 19V6M6 11.5L12 5.5l6 6"/>',DOWN='<path d="M12 5v13M6 12.5l6 6 6-6"/>';
 const voteBar=(id,topic)=>{const v=votes[id]?.v||0;return `<span class="vote"><button data-vote="1" data-item="${esc(id)}" data-topic="${esc(topic)}" aria-pressed="${v===1}" aria-label="More like this"><svg viewBox="0 0 24 24">${UP}</svg></button><button data-vote="-1" data-item="${esc(id)}" data-topic="${esc(topic)}" aria-pressed="${v===-1}" aria-label="Less like this"><svg viewBox="0 0 24 24">${DOWN}</svg></button></span>`};
 const story=(it,topic)=>`<div class="story"><h2>${esc(it.headline)}</h2>${it.summary?`<p>${esc(it.summary)}</p>`:''}<div class="foot">${(it.links||[]).map(l=>`<a href="${esc(l.url)}">${esc(l.label)}</a>`).join('')}${voteBar(it.id,topic)}</div></div>`;
-const think='<div class="think"><button class="ask" data-q="free" aria-expanded="false">What stood out to you?</button></div>';
 const table=p=>p?.headers?.length?`<table><tr>${p.headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${p.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`:'';
-const briefPanel=n=>{const e=FEED?.briefs?.[n.feed];
+/* a brief tab shows the newest day; the picker steps back through the last 7 logged days */
+const looking={};
+const shortDate=iso=>{const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})};
+const briefPanel=n=>{const all=FEED?.days?.[n.feed]||(FEED?.briefs?.[n.feed]?[FEED.briefs[n.feed]]:[]),e=all.find(x=>x.date===looking[n.id])||all[0];
  if(!e)return `<h1>${esc(n.name)}</h1><p class="sub"><span class="fline">${esc(feedLine())}</span> · ${syncBtn}</p><div class="sec"><p class="small" style="padding:22px 0">Today’s ${esc(n.name)} brief appears here once the engine publishes it.</p></div>`;
  const many=e.sections.length>1;
- return `<h1>${esc(longDate(e.date))}</h1><p class="sub"><span class="fline">${esc(feedLine())}</span> · ${syncBtn}</p>${table(e.portfolio)}${e.portfolio?'':'<div style="height:14px"></div>'}`+
+ const pick=all.length>1?`<select class="day" data-look aria-label="Day">${all.map((x,i)=>`<option value="${esc(x.date)}" ${x===e?'selected':''}>${i?esc(shortDate(x.date)):'Newest · '+esc(shortDate(x.date))}</option>`).join('')}</select>`:'';
+ return `<h1>${esc(longDate(e.date))}</h1>${pick}<p class="sub"><span class="fline">${esc(feedLine())}</span> · ${syncBtn}</p>${e!==all[0]?'<p class="small" style="margin-top:6px">An earlier day. The newest is first in the list.</p>':''}${table(e.portfolio)}${e.portfolio?'':'<div style="height:14px"></div>'}`+
   e.sections.map(s=>(many?`<p class="label">${esc(s.label)}</p>`:'')+s.items.map(it=>story(it,`${e.brief}:${s.key}`)).join('')).join('')+
-  (n.feed==='markets'?'<p class="small" style="margin-top:12px">Not financial advice.</p>':'')+think};
+  (n.feed==='markets'?'<p class="small" style="margin-top:12px">Not financial advice.</p>':'')};
 const topicOf=key=>EXPLORE?.topics?.find(t=>t.key===key);
 const vtime=v=>{const d=new Date(v.published);return isNaN(d)?'':d.toLocaleDateString('en-US',{month:'short',day:'numeric'})};
 const video=v=>`<a class="vid" href="https://www.youtube.com/watch?v=${esc(v.id)}"><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy"><span><b>${esc(v.title)}</b><span class="small">${esc(v.channel)}${vtime(v)?' · '+vtime(v):''} · YouTube</span></span></a>`;
-const videosFor=key=>(VIDS.byTopic?.[key]||[]);
-const watch=key=>{const v=videosFor(key).slice(0,3);return v.length?`<p class="label">Watch</p>${v.map(video).join('')}`:''};
+const fresh=v=>Date.now()-new Date(v.published).getTime()<7*864e5;
+const videosFor=key=>{const seen=new Set();return (VIDS.byTopic?.[key]||[]).filter(v=>fresh(v)&&!seen.has(v.channel)&&seen.add(v.channel))};
+const watch=key=>{const v=videosFor(key).slice(0,2);return v.length?`<p class="label">Watch</p>${v.map(video).join('')}`:''};
 const topicPanel=n=>{const t=topicOf(n.topic);
- return `<h1>${esc(n.name)}</h1><p class="sub"><span class="fline">${esc(feedLine())}</span> · ${syncBtn}</p>`+(t?t.items.map(it=>story(it,t.key)).join('')+watch(t.key)+think:`<div class="sec"><p class="small" style="padding:22px 0">No new stories on this topic in the last week.</p></div>`)};
+ return `<h1>${esc(n.name)}</h1><p class="sub"><span class="fline">${esc(feedLine())}</span> · ${syncBtn}</p>`+(t?t.items.map(it=>story(it,t.key)).join('')+watch(t.key):`<div class="sec"><p class="small" style="padding:22px 0">No new stories on this topic in the last week.</p></div>`)};
 
 /* ---------- nebulas (days 0 = ongoing) ---------- */
 const KNOWN={spirit:{id:'spirit',plan:'spirit',name:'Spiritual',type:'Spiritual',center:'Romans 8',days:30,day:1,time:'04:00'},markets:{id:'markets',feed:'markets',name:'Markets',type:'Brief',center:'',days:0,time:'09:45'},ai:{id:'ai',feed:'ai',name:'AI',type:'Brief',center:'',days:0,time:'22:45'}};
@@ -140,7 +145,7 @@ const panel=n=>{
  if(n.topic)return topicPanel(n);
  if(!n.days)return `<h1>${esc(n.center||n.name)}</h1><p class="sub">Ongoing${n.preview?' · Preview':''}</p>${n.preview?written(n.preview):waiting(n,'Arrives at '+clock(n.time))}`;
  const d=n.day,pre=n.preview&&d===1;
- return `<h1>${esc(dayTitle(n,d))}</h1><select class="day" id="d-${esc(n.id)}" aria-label="Day">${Array.from({length:n.days},(_,i)=>`<option value="${i+1}" ${i+1===d?'selected':''}>${esc(n.center||n.name)} · Day ${i+1} of ${n.days}</option>`).join('')}</select>${n.plan==='spirit'&&d<=30?romans(d):pre?written(n.preview)+think:waiting(n,`Day ${d} arrives at ${clock(n.time)}`)}${d===n.days?ending(n):''}`};
+ return `<h1>${esc(dayTitle(n,d))}</h1><select class="day" id="d-${esc(n.id)}" aria-label="Day">${Array.from({length:n.days},(_,i)=>`<option value="${i+1}" ${i+1===d?'selected':''}>${esc(n.center||n.name)} · Day ${i+1} of ${n.days}</option>`).join('')}</select>${n.plan==='spirit'&&d<=30?romans(d):pre?written(n.preview):waiting(n,`Day ${d} arrives at ${clock(n.time)}`)}${d===n.days?ending(n):''}`};
 const drawToday=()=>{stopAll();const s=sorted();
  $('#tabs').innerHTML=s.map(n=>`<button data-go="${esc(n.id)}">${esc(n.name)}</button>`).join('');
  today.innerHTML='<div class="track">'+(s.map(n=>`<section class="neb" data-id="${esc(n.id)}" aria-label="${esc(n.name)}">${panel(n)}</section>`).join('')||'<section class="neb"><h1>Nothing in your feed</h1><p class="sub">Follow a topic in Explore, or add a nebula in Settings.</p></section>')+'</div>';mark()};
@@ -232,7 +237,8 @@ const vote=b=>{const id=b.dataset.item,v=+b.dataset.vote,old=votes[id]?.v||0,top
  const bar=b.closest('.vote');bar.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String((votes[id]?.v||0)===+x.dataset.vote)))};
 
 /* ---------- today events ---------- */
-today.addEventListener('change',e=>{if(!e.target.matches('.day'))return;const n=by(e.target.closest('.neb').dataset.id);n.day=+e.target.value;saveNebs();dirty=false;stopAll();const p=e.target.closest('.neb');p.innerHTML=panel(n);p.scrollTop=0;$('#d-'+CSS.escape(n.id)).focus({preventScroll:true})});
+today.addEventListener('change',e=>{if(e.target.matches('[data-look]')){const p=e.target.closest('.neb'),n=by(p.dataset.id);looking[n.id]=e.target.value;p.innerHTML=panel(n);p.scrollTop=0;p.querySelector('[data-look]')?.focus({preventScroll:true});return}
+ if(!e.target.matches('.day'))return;const n=by(e.target.closest('.neb').dataset.id);n.day=+e.target.value;saveNebs();dirty=false;stopAll();const p=e.target.closest('.neb');p.innerHTML=panel(n);p.scrollTop=0;$('#d-'+CSS.escape(n.id)).focus({preventScroll:true})});
 today.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n=by(b.closest('.neb')?.dataset.id),D=b.dataset;if(!n)return;
  if(D.vote)vote(b);
  else if('sec'in D){const was=b.getAttribute('aria-expanded')==='true';b.closest('.neb').querySelectorAll('[data-sec]').forEach(x=>{x.setAttribute('aria-expanded','false');x.nextElementSibling.hidden=true});if(!was){b.setAttribute('aria-expanded','true');b.nextElementSibling.hidden=false}b.scrollIntoView({block:'nearest'})}
@@ -340,9 +346,9 @@ const meta=t=>`${esc(t.name)} · ${esc(BRIEF_NAME[t.brief]||t.brief)} · ${t.ite
 const tile=(t,c)=>{const it=t.items[0],s=it.summary.length>180?it.summary.slice(0,177).trimEnd()+'…':it.summary;return `<button class="${c}" data-t="${esc(t.key)}"><h2>${esc(it.headline)}</h2><span class="sum">${esc(s)}</span><span class="small">${meta(t)}</span></button>`};
 const none=()=>`<h2 style="padding:4px 0 10px">${EXPLORE?'Nothing new here':'Explore fills in from your briefs'}</h2>${EXPLORE?'':`<p class="small">${esc(feedLine())}</p>`}`;
 const pageOf=k=>{const all=topicsAll().filter(shown);
- if(k!=='you'){const r=ranked(all.filter(t=>t.kind===k)),vs=r.flatMap(t=>videosFor(t.key).slice(0,1)).slice(0,2);return r.map(t=>tile(t,'fr')).join('')+(vs.length?`<p class="label">Watch</p>${vs.map(video).join('')}`:'')||none()}
+ if(k!=='you'){const r=ranked(all.filter(t=>t.kind===k)),vs=r.flatMap(t=>videosFor(t.key).slice(0,1)).slice(0,1);return r.map(t=>tile(t,'fr')).join('')+(vs.length?`<p class="label">Worth watching</p>${vs.map(video).join('')}`:'')||none()}
  const[a,b,c,...rest]=ranked(all.filter(t=>!following(t.key)));const vs=[a,b,c,...rest].filter(Boolean).flatMap(t=>videosFor(t.key).slice(0,1));
- return a?tile(a,'lead')+(b?`<div class="cols">${tile(b,'')}${c?tile(c,''):''}</div>`:'')+(vs.length?`<p class="label" style="margin-top:8px">Watch</p>${vs.slice(0,2).map(video).join('')}`:'')+rest.slice(0,4).map(t=>tile(t,'fr')).join(''):none()};
+ return a?tile(a,'lead')+(b?`<div class="cols">${tile(b,'')}${c?tile(c,''):''}</div>`:'')+(vs.length?`<p class="label" style="margin-top:8px">Worth watching</p>${vs.slice(0,1).map(video).join('')}`:'')+rest.slice(0,4).map(t=>tile(t,'fr')).join(''):none()};
 const drawShelf=()=>{drawX();const q=find.value.trim(),w=q.toLowerCase().split(/\s+/).filter(x=>x.length>2);
  if(xtab!=='search'){shelf.innerHTML='<div class="track">'+pages().map(k=>`<section class="page" aria-label="${k}">${pageOf(k)}</section>`).join('')+'</div>';slideX();return}
  if(/#add-/.test(q)){shelf.innerHTML=unpack(q.slice(q.indexOf('#')))?'<button class="fr" data-link><h2>Open this link</h2></button>':'<p class="small" style="padding:14px 0">That link isn’t a nebula.</p>';return}
@@ -392,7 +398,8 @@ $('#shBack').onclick=()=>show('settings');
 $('#shCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#shUrl').value);toast('Link copied')}catch{$('#shUrl').select();toast('Select and copy the link')}};
 
 /* ---------- export and import ---------- */
-const OWN=k=>k.startsWith('neb.')&&!/^neb\.(feed\.|sync\.|backup\.|device$)/.test(k);
+/* your data: what Export saves and App Sync backs up. Per-Mac settings (theme, notifications) and caches stay out. */
+const OWN=k=>k.startsWith('neb.')&&!/^neb\.(feed\.|sync\.|backup\.|device$|theme$|notify$|notified$)/.test(k);
 const dump=()=>{const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(OWN(k))data[k]=load(k,null)}return {app:'nebula',v:1,at:new Date().toISOString(),data}};
 $('#exp').onclick=async()=>{const text=JSON.stringify(dump(),null,1);
  if(desk){try{const d=new Date(),z=n=>String(n).padStart(2,'0'),stamp=`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}.${z(d.getHours())}${z(d.getMinutes())}`;const p=await invoke('save_export',{text,stamp});toast('Saved to '+p.replace(/^.*\/(Downloads|Documents|Desktop)\//,'$1/'),null,'',4000)}catch(e){toast('Couldn’t save: '+String(e).slice(0,80))}}
@@ -451,6 +458,12 @@ const checkUpdate=async loud=>{if(!desk){if(loud)toast('Updates work in the Mac 
   toast(`Nebula ${u.version} is ready`,async()=>{toast('Updating…',null,'',60000);try{await u.downloadAndInstall();await T.process.relaunch()}catch(e){toast('Update didn’t finish: '+String(e).slice(0,60))}},'Restart',15000)}
  catch(e){$('#updInfo').textContent='Couldn’t check for updates just now.';if(loud)toast('Couldn’t check for updates')}};
 $('#updCheck').onclick=()=>checkUpdate(true);
+
+/* ---------- appearance: System, Light or Dark ---------- */
+const applyTheme=t=>{if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;
+ $$('#theme button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===(t||'system'))))};
+applyTheme(load('neb.theme','system'));
+$('#theme').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)return;keep('neb.theme',b.dataset.t);applyTheme(b.dataset.t)};
 
 /* ---------- start ---------- */
 (async()=>{

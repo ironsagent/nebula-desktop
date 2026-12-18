@@ -139,6 +139,10 @@ input[type=checkbox]:checked{background:var(--ink);border-color:var(--ink)}input
 nav{flex:none;display:flex;border-top:1px solid var(--hair);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;height:58px;display:grid;place-items:center;color:var(--mute)}nav svg{width:25px;height:25px}
 nav [aria-current]{color:var(--ink)}nav [aria-current] svg{stroke-width:2.1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:99px;padding:2px}
+.seg button{font:500 14px/1 var(--sans);padding:0 14px;min-height:36px;border-radius:99px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+select.day[data-look]{display:block;margin-top:6px}
 .syncb{font:500 14px/1 var(--sans);color:var(--ink);text-decoration:underline;text-underline-offset:3px;min-height:32px}
 .xsync{min-height:40px;width:36px;display:grid;place-items:center;color:var(--mute)}
 .vid{display:flex;gap:14px;align-items:flex-start;padding:16px 0;border-top:1px solid var(--hair);text-decoration:none;color:inherit}
@@ -175,6 +179,7 @@ nav [aria-current]{color:var(--ink)}nav [aria-current] svg{stroke-width:2.1}
 <div class="row"><button class="btn" id="conSave">Connect</button><button class="btn q" id="conClear">Disconnect</button></div>
 <p class="small">Nebula reads your newest briefs from the Brief Log tab of your Nebula Engine sheet, and backs up your journal, progress and follows to its hidden App Sync tab. The address and key are kept in your Mac’s Keychain.</p>
 </div></div>
+<div class="sec"><div class="opt" style="padding:10px 0"><h2>Appearance</h2><div class="seg" id="theme" role="group" aria-label="Appearance"><button data-t="system">System</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div></div></div>
 <div class="sec"><button data-pane="notePane" aria-expanded="false"><h2>Notifications</h2></button><div class="in" id="notePane" hidden>
 <label class="opt">Notify me at each refresh time<input type="checkbox" id="notify"></label>
 <p class="small">Shortcut: ⌘⇧N shows or hides Nebula from anywhere. Closing the window keeps Nebula in the menu bar, so notifications still arrive.</p>

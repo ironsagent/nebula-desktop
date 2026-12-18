@@ -5,6 +5,11 @@
   "topic": "ai:models"
  },
  {
+  "handle": "@secondsample",
+  "name": "Second Sample",
+  "topic": "ai:models"
+ },
+ {
   "handle": "@marketsample",
   "name": "Markets Sample",
   "topic": "markets:stories"

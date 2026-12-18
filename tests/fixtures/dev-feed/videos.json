@@ -18,6 +18,22 @@
    ]
   },
   {
+   "handle": "secondsample",
+   "channel": "Second Sample",
+   "videos": [
+    {
+     "id": "ddddddddddd",
+     "title": "Old talk that should not show",
+     "published": "2026-11-01T12:00:00+00:00"
+    },
+    {
+     "id": "eeeeeeeeeee",
+     "title": "A tour of a training cluster",
+     "published": "2026-12-14T12:00:00+00:00"
+    }
+   ]
+  },
+  {
    "handle": "marketsample",
    "channel": "Markets Sample",
    "videos": [

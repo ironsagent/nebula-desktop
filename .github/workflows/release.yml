@@ -38,6 +38,8 @@ jobs:
           echo "app $APP · package $PKG · cargo $CARGO"
           test "$APP" = "$PKG" && test "$APP" = "$CARGO" || { echo "::error::versions differ; run npm run bump"; exit 1; }
           echo "version=$APP" >> "$GITHUB_OUTPUT"
+          # the update email is built from CHANGELOG.md, so a version must have a readable entry
+          python3 scripts/release_email.py "$APP" --out /tmp/update-email
           if git rev-parse -q --verify "refs/tags/v$APP" >/dev/null; then
             echo "v$APP is already released; nothing to do."
             echo "skip=true" >> "$GITHUB_OUTPUT"

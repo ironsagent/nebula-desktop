@@ -1,21 +1,40 @@
 # Changelog
 
-## 0.1.2 · Approved YouTube channels
-- 14 channels approved by Duwan on Dec 18 (`src/data/channels.json`): AI Explained, Andrej Karpathy, Yannic Kilcher, Two Minute Papers (Models); Starter Story, Y Combinator (Builders); Fireship, Latent Space (Tools and repos); Dwarkesh Patel, a16z, Bloomberg Technology (Where AI is landing); The Plain Bagel, Ben Felix, Patrick Boyle (Markets).
-- Settings → Connection says how many channels were found and names any that weren't.
-- The sheet script accepts channel ids as well as handles, and caches each channel's videos for an hour.
+Each version starts with `## <version> · <Patch|Minor|Major> · <title>`, then one
+plain sentence, then New / Changed / Removed / Fixed items. Every item is
+`- **What.** Why it matters. Example: what you'll see.` The update email is
+built from this file (`scripts/release_email.py`), so write it for a reader,
+not for a developer.
 
-## 0.1.1 · Sync from the Brief Log
-- Briefs now come from the Brief Log tab your brief runs already write, through a small script in the Nebula Engine sheet (`sheet-script/Code.gs`). The GitHub feed key is gone.
-- **Sync** on every brief, in Explore, in Settings and in the menu bar, plus **Clear and re-download**.
-- **App Sync**: your journal, progress, follows and votes are backed up to the sheet and brought in from another device on Sync; when both changed, Nebula asks.
-- Explore can mix in YouTube videos from approved channels (none approved yet).
-- Test data is now made up; no real brief content in this public repo.
+## 0.1.2 · Patch · Your YouTube channels, a week of briefs, light or dark
+Your approved channels join Explore, a week of briefs is one tap away, and you choose light or dark.
 
-## 0.1.0 · First Mac version
-- The Nebula daily page as a Mac app, with the same look, Romans 8 plan, journal and nebula settings.
-- Live Markets and AI briefs from the engine's feed, cached for offline.
-- Explore built from real brief topics: follow, hide, vote stories up or down.
-- Removed: the sample friends, "Pass on", seeded journal entries, the sample Explore shelf and the "New nebula" chat (new nebulas start from a simple 3-part plan).
-- Fonts and the QR library are inside the app. Times follow the Mac's time zone.
-- Mac extras: notifications at refresh times, menu bar icon, ⌘⇧N, export and import, in-app updates.
+### New
+- **Your YouTube channels.** The 14 you approved appear next to the stories they match: AI Explained, Andrej Karpathy, Yannic Kilcher, Two Minute Papers (Models); Starter Story, Y Combinator (Builders); Fireship, Latent Space (Tools and repos); Dwarkesh Patel, a16z, Bloomberg Technology (Where AI is landing); The Plain Bagel, Ben Felix, Patrick Boyle (Markets). Example: open the Markets topic to see a new Ben Felix video under the stories.
+- **Look back 7 days.** The Markets and AI tabs have a day picker under the date. Example: pick "Tue, Dec 15" to see that day's stories and that day's ETF prices.
+- **Light and dark switch.** Settings → Appearance: System, Light or Dark. Example: choose Dark to keep Nebula dark even when your Mac is light.
+- **Missing-channel check.** Settings → Connection says how many channels were found. Example: "13 of 14 channels found; not found: Latent Space."
+
+### Changed
+- **Videos kept in check.** For you shows one video, labelled "Worth watching", and a topic shows at most two, one per channel, from the last 7 days. Example: the Models topic shows the newest AI Explained and Karpathy videos, not eight in a row.
+- **Settings stay on each Mac.** Theme and notification choices aren't copied to your other devices by App Sync. Example: dark on your laptop, light on another Mac.
+
+### Removed
+- **"What stood out to you?"** The prompt under each brief is gone. Example: a brief now ends with its last story. Your journal is still one tap away.
+
+## 0.1.1 · Patch · Sync from the Brief Log
+Briefs now come straight from the Brief Log your brief runs already write. No GitHub key.
+
+### New
+- **Sync button.** On every brief, in Explore, in Settings and in the menu bar. Example: tap Sync after the 5:45pm Markets brief lands.
+- **App Sync.** Your journal, progress, follows and votes are backed up to your sheet. Example: on another Mac, press Sync and your journal is there.
+- **Clear and re-download.** Throws away the saved copy and fetches fresh. Example: use it if a brief ever looks out of date.
+
+### Removed
+- **GitHub feed key.** Replaced by the sheet connection. Example: Settings shows Connection instead of Feed key.
+
+## 0.1.0 · Minor · First Mac version
+The Nebula daily page as a Mac app.
+
+### New
+- **Nebula for Mac.** Romans 8, Markets, AI, Explore and your journal in one window, with notifications, a menu bar icon and ⌘⇧N. Example: close the window and Nebula stays in the menu bar.

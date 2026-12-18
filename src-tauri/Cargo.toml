@@ -1,6 +1,6 @@
 [package]
 name = "nebula"
-version = "0.1.4"
+version = "0.1.5"
 description = "Nebula daily briefs for Mac"
 edition = "2021"
 

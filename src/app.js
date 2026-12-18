@@ -105,7 +105,8 @@ const briefPanel=n=>{const all=FEED?.days?.[n.feed]||(FEED?.briefs?.[n.feed]?[FE
  if(!e)return `<div class="dhead"><h1>${esc(n.name)}</h1>${syncBtn}</div><p class="sub fline" ${feedLine()?'':'hidden'}>${esc(feedLine())}</p><div class="sec"><p class="small" style="padding:22px 0">Today’s ${esc(n.name)} brief appears here once the engine publishes it.</p></div>`;
  const many=e.sections.length>1;
  const pick=all.length>1?`<select data-look aria-label="Choose a day">${all.map(x=>`<option value="${esc(x.date)}" ${x===e?'selected':''}>${esc(longDate(x.date))}</option>`).join('')}</select>`:'';
- return `<div class="dhead"><div class="dpick${pick?' can':''}"><h1>${esc(longDate(e.date))}</h1>${pick}</div>${syncBtn}</div><p class="sub fline" ${feedLine()?'':'hidden'}>${esc(feedLine())}</p>${e!==all[0]?'<p class="small" style="margin-top:6px">An earlier day. Tap the date to go back to the newest.</p>':''}${table(e.portfolio)}${e.portfolio?'':'<div style="height:14px"></div>'}`+
+ const back=e!==all[0]?`<button class="syncb" data-newest aria-label="Back to the newest brief" title="Back to the newest brief"><svg viewBox="0 0 24 24"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></svg></button>`:'';
+ return `<div class="dhead"><div class="dpick${pick?' can':''}"><h1>${esc(longDate(e.date))}</h1>${pick}</div>${back}${syncBtn}</div><p class="sub fline" ${feedLine()?'':'hidden'}>${esc(feedLine())}</p>${e!==all[0]?`<p class="small" style="margin-top:6px">An earlier day · ${esc(shortDate(all[0].date))} is the newest.</p>`:''}${table(e.portfolio)}${e.portfolio?'':'<div style="height:14px"></div>'}`+
   e.sections.map(s=>(many?`<p class="label">${esc(s.label)}</p>`:'')+s.items.map(it=>story(it,`${e.brief}:${s.key}`)).join('')).join('')+
   (n.feed==='markets'?'<p class="small" style="margin-top:12px">Not financial advice.</p>':'')};
 const topicOf=key=>EXPLORE?.topics?.find(t=>t.key===key);
@@ -241,6 +242,7 @@ const vote=b=>{const id=b.dataset.item,v=+b.dataset.vote,old=votes[id]?.v||0,top
 today.addEventListener('change',e=>{if(e.target.matches('[data-look]')){const p=e.target.closest('.neb'),n=by(p.dataset.id);looking[n.id]=e.target.value;p.innerHTML=panel(n);p.scrollTop=0;p.querySelector('[data-look]')?.focus({preventScroll:true});return}
  if(!e.target.matches('.day'))return;const n=by(e.target.closest('.neb').dataset.id);n.day=+e.target.value;saveNebs();dirty=false;stopAll();const p=e.target.closest('.neb');p.innerHTML=panel(n);p.scrollTop=0;$('#d-'+CSS.escape(n.id)).focus({preventScroll:true})});
 today.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n=by(b.closest('.neb')?.dataset.id),D=b.dataset;if(!n)return;
+ if('newest'in D){delete looking[n.id];const p=b.closest('.neb');p.innerHTML=panel(n);p.scrollTop=0;return}
  if(D.vote)vote(b);
  else if('sec'in D){const was=b.getAttribute('aria-expanded')==='true';b.closest('.neb').querySelectorAll('[data-sec]').forEach(x=>{x.setAttribute('aria-expanded','false');x.nextElementSibling.hidden=true});if(!was){b.setAttribute('aria-expanded','true');b.nextElementSibling.hidden=false}b.scrollIntoView({block:'nearest'})}
  else if(D.timer)toggle(D.timer,b);
@@ -252,6 +254,7 @@ today.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retu
  else if(D.end==='stop'){const u=snap();note('finished',n);n.done=n.stopped=true;saveNebs();show('today');toast('Ended. It’s in Saved',u)}});
 let st;today.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(()=>{if(!scrubbing&&!today.hidden&&today.clientWidth){cur=sorted()[Math.round(today.scrollLeft/today.clientWidth)]?.id??cur;mark()}},90)});
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.go,true)});
+today.addEventListener('dblclick',e=>{const d=e.target.closest('.dpick');if(!d)return;const p=d.closest('.neb'),n=by(p.dataset.id);if(!n||!looking[n.id])return;delete looking[n.id];p.innerHTML=panel(n);p.scrollTop=0});
 today.addEventListener('keydown',e=>{if(/TEXTAREA|INPUT|SELECT/.test(e.target.tagName))return;const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;const s=sorted(),n=s[s.findIndex(x=>x.id===cur)+d];e.preventDefault();if(n)go(n.id,true)});
 addEventListener('resize',()=>{if(!today.hidden)go(cur)});
 $$('nav button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='explore'&&!$('#explore').hidden)pickX('you');show(b.dataset.v)});

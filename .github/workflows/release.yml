@@ -1,17 +1,25 @@
 name: Release
 
-# Push a tag like v0.1.1 and this builds the Mac app on GitHub's Macs, signs the
-# update, and publishes a GitHub Release with:
+# Change the version (npm run bump X.Y.Z) and push to main: this builds the Mac
+# app on GitHub's Macs, signs the update, tags vX.Y.Z and publishes a Release:
 #   Nebula_<version>_universal.dmg   the installer (Apple silicon and Intel)
 #   Nebula.app.tar.gz + .sig         what the in-app updater downloads
 #   latest.json                      what the app checks for a newer version
+# A version that already has a release is skipped, so ordinary pushes do nothing.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths:
+      - src-tauri/tauri.conf.json
+      - .github/workflows/release.yml
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   mac:
@@ -19,34 +27,53 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: The tag, package.json and tauri.conf.json must agree
-        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          fetch-depth: 0
+      - name: Version, and whether it is already released
+        id: v
         run: |
-          TAG="${GITHUB_REF_NAME#v}"
           APP=$(node -p "require('./src-tauri/tauri.conf.json').version")
           PKG=$(node -p "require('./package.json').version")
           CARGO=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)
-          echo "tag $TAG · app $APP · package $PKG · cargo $CARGO"
-          test "$TAG" = "$APP" && test "$TAG" = "$PKG" && test "$TAG" = "$CARGO"
+          echo "app $APP · package $PKG · cargo $CARGO"
+          test "$APP" = "$PKG" && test "$APP" = "$CARGO" || { echo "::error::versions differ; run npm run bump"; exit 1; }
+          echo "version=$APP" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$APP" >/dev/null; then
+            echo "v$APP is already released; nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: The updater key must be set
+        if: steps.v.outputs.skip != 'true'
+        env:
+          K: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          P: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          test -n "$K" || { echo "::error::secret TAURI_SIGNING_PRIVATE_KEY is missing (Settings → Secrets and variables → Actions → Repository secrets)"; exit 1; }
+          test -n "$P" || { echo "::error::secret TAURI_SIGNING_PRIVATE_KEY_PASSWORD is missing"; exit 1; }
       - uses: actions/setup-node@v4
+        if: steps.v.outputs.skip != 'true'
         with:
           node-version: 22
       - uses: dtolnay/rust-toolchain@stable
+        if: steps.v.outputs.skip != 'true'
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
       - uses: Swatinem/rust-cache@v2
+        if: steps.v.outputs.skip != 'true'
         with:
           workspaces: src-tauri
       - run: npm ci
+        if: steps.v.outputs.skip != 'true'
       - uses: tauri-apps/tauri-action@v0
+        if: steps.v.outputs.skip != 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # The updater key: without it the app can't trust its own updates.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: Nebula ${{ github.ref_name }}
+          tagName: v__VERSION__
+          releaseName: Nebula v__VERSION__
           releaseBody: See CHANGELOG.md for what changed. First install? Open the .dmg, drag Nebula to Applications, then right-click Nebula → Open the first time.
           releaseDraft: false
           prerelease: false

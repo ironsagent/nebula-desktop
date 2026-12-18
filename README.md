@@ -34,11 +34,13 @@ After that, updates arrive inside the app: when one is ready you'll see
 
 ```
 npm run bump 0.1.1          # sets the version in all three files
-git commit -am "v0.1.1" && git tag v0.1.1 && git push && git push --tags
+git commit -am "v0.1.1" && git push
 ```
 
-The **Release** workflow builds a universal `.dmg` on GitHub's Macs (about 10–15
-minutes), signs the update and publishes the release. Installed apps pick it up
+Pushing a new version number to `main` starts the **Release** workflow: it
+builds a universal `.dmg` on GitHub's Macs (about 10–15 minutes), signs the
+update, tags `v0.1.1` and publishes the release. A version that's already
+released is skipped. Installed apps pick it up
 the next time they open.
 
 ## Checks

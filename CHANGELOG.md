@@ -6,8 +6,13 @@ plain sentence, then New / Changed / Removed / Fixed items. Every item is
 built from this file (`scripts/release_email.py`), so write it for a reader,
 not for a developer.
 
-## 0.1.3 · Patch · A quieter header
-The line under the date is gone unless something needs you.
+## 0.1.3 · Patch · Encrypted backups, a quieter header
+Your journal and progress are now encrypted on your Mac before they reach the sheet, and the header is quieter.
+
+### New
+- **Encrypted App Sync.** Your backup is locked on this Mac with a key kept in your Keychain, so the sheet, anyone you share it with, and anyone who gets the script's address and key see only scrambled text. Example: open the hidden App Sync tab and you'll see a long jumble, not your journal.
+- **Sync key for another Mac.** Settings → Connection → Copy this Mac's key, then on the other Mac paste it and choose Use this key. Example: set up a second Mac and your journal opens there too.
+- **Backups from outside are refused.** Anything in the sheet that wasn't locked by a Nebula app is ignored and replaced. Example: junk written to the App Sync tab never reaches your app.
 
 ### Removed
 - **"Synced" time under the date.** The date already tells you the brief is current. Example: Markets shows "Friday, December 18" and the sync icon, nothing else.

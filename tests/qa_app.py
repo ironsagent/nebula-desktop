@@ -134,7 +134,10 @@ try:
         pg.locator("#free").fill("Written on this Mac."); pg.locator("#saveFree").click()
         pg.wait_for_timeout(9500)
         snap = pg.evaluate("JSON.parse(sessionStorage.getItem('dev.sync')||'null')")
-        check(bool(snap) and "Written on this Mac." in snap["data"] and "neb.feed.today" not in snap["data"], "App Sync backs up your data, not the briefs")
+        check(bool(snap) and json.loads(snap["data"]).get("enc") == "v1", "App Sync backup is sealed before it reaches the sheet")
+        check("Written on this Mac." not in snap["data"], "the sheet never sees your journal text")
+        plain = pg.evaluate("async d=>{const o=JSON.parse(d),k=await crypto.subtle.importKey('raw',Uint8Array.from(atob(sessionStorage.getItem('dev.key')),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:Uint8Array.from(atob(o.iv),c=>c.charCodeAt(0))},k,Uint8Array.from(atob(o.ct),c=>c.charCodeAt(0))))}", snap["data"])
+        check("Written on this Mac." in plain and "neb.feed.today" not in plain, "with the key it opens to your data, not the briefs")
 
         pg.locator("#gear").click(); pg.wait_for_timeout(200)
         cnt = pg.locator("#count").inner_text()
@@ -150,20 +153,41 @@ try:
         pg.screenshot(path=str(SHOTS / "5-settings.png"), full_page=True)
 
         # another device saves newer data; nothing changed here since: Sync takes it
-        other = json.loads(snap["data"]); other["data"]["neb.log"] = [{"id": 9, "at": 1797500000000, "text": "Written on the other device."}]
-        pg.evaluate("d=>sessionStorage.setItem('dev.sync',JSON.stringify(d))", {"at": snap["at"] + 60000, "device": "web-other", "data": json.dumps(other)})
+        other = json.loads(plain); other["data"]["neb.log"] = [{"id": 9, "at": 1797500000000, "text": "Written on the other device."}]
+        SEAL = "async t=>{const k=await crypto.subtle.importKey('raw',Uint8Array.from(atob(sessionStorage.getItem('dev.key')),c=>c.charCodeAt(0)),'AES-GCM',false,['encrypt']),iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(t)));const b=u=>btoa(String.fromCharCode(...u));return JSON.stringify({enc:'v1',iv:b(iv),ct:b(ct)})}"
+        sealed_other = pg.evaluate(SEAL, json.dumps(other))
+        # an unsealed copy (what someone holding only the script key could write) is ignored
+        pg.evaluate("d=>sessionStorage.setItem('dev.sync',JSON.stringify(d))", {"at": snap["at"] + 30000, "device": "intruder", "data": json.dumps(other)})
+        pg.locator("#syncNow").click(); pg.wait_for_timeout(1500)
+        pg.locator('nav button[data-v="journal"]').click(); pg.locator("#entries .past button").first.click()
+        check("Written on the other device." not in pg.locator("#entries").inner_text(), "an unsealed copy can't push data into the app")
+        check(json.loads(pg.evaluate("sessionStorage.getItem('dev.sync')"))["data"].startswith('{"enc":"v1"'), "it is replaced by this Mac's sealed copy")
+        pg.locator("#gear").click()
+        if pg.locator("#syncNow").is_hidden(): pg.locator('[data-pane="feedPane"]').click()
+        pg.evaluate("d=>sessionStorage.setItem('dev.sync',JSON.stringify(d))", {"at": snap["at"] + 60000, "device": "web-other", "data": sealed_other})
         pg.locator("#syncNow").click(); pg.wait_for_timeout(2500)
         pg.locator('nav button[data-v="journal"]').click(); pg.locator("#entries .past button").first.click()
         check("Written on the other device." in pg.locator("#entries").inner_text(), "Sync brings in newer data from another device")
 
         # both changed: ask, don't overwrite
         pg.locator("#free").fill("Second note here."); pg.locator("#saveFree").click(); pg.wait_for_timeout(300)
-        pg.evaluate("d=>sessionStorage.setItem('dev.sync',JSON.stringify(d))", {"at": snap["at"] + 9e9, "device": "web-other", "data": json.dumps(other)})
+        pg.evaluate("d=>sessionStorage.setItem('dev.sync',JSON.stringify(d))", {"at": snap["at"] + 9e9, "device": "web-other", "data": sealed_other})
         pg.locator("#gear").click(); pg.locator('[data-pane="feedPane"]').click(); pg.locator("#syncNow").click(); pg.wait_for_timeout(1200)
         check("Another device saved changes" in pg.locator("#toast").inner_text(), "both changed: Nebula asks instead of overwriting")
         pg.wait_for_timeout(500)
         pg.locator('nav button[data-v="journal"]').click(); pg.locator("#entries .past button").first.click()
         check("Second note here." in pg.locator("#entries").inner_text(), "this Mac's new note is still there while it asks")
+
+        # a copy locked with another Mac's key: say so, never overwrite it
+        foreign = pg.evaluate("async()=>{const k=await crypto.subtle.importKey('raw',crypto.getRandomValues(new Uint8Array(32)),'AES-GCM',false,['encrypt']),iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode('{}')));const b=u=>btoa(String.fromCharCode(...u));return JSON.stringify({enc:'v1',iv:b(iv),ct:b(ct)})}")
+        pg.evaluate("d=>sessionStorage.setItem('dev.sync',JSON.stringify(d))", {"at": snap["at"] + 9e10, "device": "mac-other", "data": foreign})
+        pg.locator("#free").fill("Third note."); pg.locator("#saveFree").click(); pg.wait_for_timeout(9500)
+        check(json.loads(pg.evaluate("sessionStorage.getItem('dev.sync')"))["data"] == foreign, "another Mac's locked copy is never overwritten")
+        pg.locator("#gear").click()
+        if pg.locator("#syncNow").is_hidden(): pg.locator('[data-pane="feedPane"]').click()
+        pg.locator("#syncNow").click(); pg.wait_for_timeout(1200)
+        check("locked by another Mac" in pg.locator("#toast").inner_text() + pg.locator("#feedInfo").inner_text(), "a locked copy says to paste that Mac's sync key")
+        pg.evaluate("sessionStorage.removeItem('dev.sync')")
 
         # offline: the saved copy stays
         pg.route("**/dev-feed/**", lambda r: r.abort())

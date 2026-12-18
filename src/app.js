@@ -167,7 +167,7 @@ const status=n=>n.done?'Finished':n.stopped?(n.days?`Day ${n.day} of ${n.days}`:
 const item=n=>{const id=esc(n.id),o=openId===n.id;return `<div class="item ${n.hidden||n.stopped?'off':''}" data-id="${id}"><div class="line">${n.stopped?'':`<button class="grip" aria-label="Move ${esc(n.name)}, use up and down arrows"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></button>`}<button class="name" aria-expanded="${o}"><h2>${esc(n.name)}</h2><span class="small">${status(n)}</span></button></div>${o?`<div class="more">${n.stopped?'':`<label>Refresh time<input type="time" id="t-${id}" data-k="time" value="${esc(n.time)}"></label><label>Show in tabs<input type="checkbox" id="s-${id}" data-k="hidden" ${n.hidden?'':'checked'}></label>`}<div class="row" style="margin:10px 0 0">${n.stopped?`<button class="btn" data-resume>${n.done?'Run again':'Resume'}</button>`:''}${n.feed||n.topic?'':'<button class="btn q" data-share>Share</button>'}${n.stopped?'<button class="btn q" data-del1>Delete</button>':'<button class="btn q" data-stop>Stop</button>'}</div></div>`:''}</div>`};
 const drawList=()=>{$('#byTime').hidden=!manual;$('#count').textContent=`${active().length} of ${MAX} · ${ZONE} time`;$('#list').innerHTML=active().map(item).join('');const s=saved();$('#savedH').hidden=!s.length;$('#saved').innerHTML=s.map(item).join('')};
 const drawFeedState=()=>{const s=$('#feedState');if(!s)return;s.textContent=fstate.ok?'Connected':FEED?'Saved copy':'Not set up';
- $('#feedInfo').textContent=fstate.ok?`Last synced ${hm(fstate.at)}. Nebula syncs every 30 minutes, at each refresh time, when you open it, and when you press Sync.${backupAt?' Your data was last backed up to the sheet at '+hm(backupAt)+'.':''}${CHANNELS.length&&VIDS.at?` YouTube: ${CHANNELS.length-(VIDS.missing?.length||0)} of ${CHANNELS.length} channels found${VIDS.missing?.length?'; not found: '+VIDS.missing.join(', '):''}.`:''}`:fstate.err==='not_connected'?'Paste the sheet’s web app address and key to get your briefs.':fstate.err?`Last sync didn’t work: ${ERR[fstate.err]||fstate.err}`:'Not synced yet.'};
+ $('#feedInfo').textContent=fstate.ok?`Last synced ${hm(fstate.at)}. Nebula syncs every 30 minutes, at each refresh time, when you open it, and when you press Sync.${backupAt?' Your data was last backed up to the sheet at '+hm(backupAt)+'.':''}${keyProblem?' Your sheet backup was locked by another Mac: paste that Mac’s sync key below to open it.':' Backups are encrypted on this Mac before they reach the sheet.'}${CHANNELS.length&&VIDS.at?` YouTube: ${CHANNELS.length-(VIDS.missing?.length||0)} of ${CHANNELS.length} channels found${VIDS.missing?.length?'; not found: '+VIDS.missing.join(', '):''}.`:''}`:fstate.err==='not_connected'?'Paste the sheet’s web app address and key to get your briefs.':fstate.err?`Last sync didn’t work: ${ERR[fstate.err]||fstate.err}`:'Not synced yet.'};
 
 let tt;const toast=(m,act,label='Undo',ms)=>{const t=$('#toast');t.innerHTML=esc(m)+(act?`<button>${esc(label)}</button>`:'');t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,ms||(act?6000:2200));if(act)t.querySelector('button').onclick=()=>{act();t.hidden=true}};
 const saveLog=()=>{keep('neb.log',log);drawLog()},saveNebs=()=>{keep('neb.list',nebs);drawList();dirty=true};
@@ -297,6 +297,9 @@ $('#conSave').onclick=async()=>{const url=$('#conUrl').value.trim(),key=$('#conK
  try{await invoke('set_connection',{url,key});$('#conUrl').value=$('#conKey').value='';toast('Connected');syncAll(false)}catch(e){toast(ERR[String(e)]||'Couldn’t save: '+String(e).slice(0,80))}};
 $('#conClear').onclick=async()=>{if(!desk)return;try{await invoke('clear_connection');fstate={...fstate,ok:false,err:'not_connected'};keep('neb.feed.state',fstate);drawFeedState();toast('Disconnected. Your saved copy stays')}catch(e){toast(String(e).slice(0,80))}};
 $('#syncNow').onclick=()=>syncAll(false);
+/* the sync key, for setting up another Mac */
+$('#keyCopy').onclick=async()=>{try{const k=desk?await invoke('sync_key_export'):sessionStorage.getItem('dev.key');await navigator.clipboard.writeText(k);toast('Sync key copied. Paste it on your other Mac, then clear your clipboard')}catch(e){toast('Couldn’t copy the key')}};
+$('#keyUse').onclick=async()=>{const v=$('#keyIn').value.trim();if(!v)return $('#keyIn').focus();try{if(desk)await invoke('sync_key_import',{key:v});else sessionStorage.setItem('dev.key',v);$('#keyIn').value='';keyProblem=false;toast('Sync key saved');syncAll(false)}catch(e){toast(String(e).slice(0,80))}};
 $('#fresh').onclick=()=>{for(const k of ['neb.feed.today','neb.feed.explore','neb.feed.videos','neb.feed.state'])localStorage.removeItem(k);FEED=EXPLORE=null;VIDS={at:0,byTopic:{}};fstate={at:0,ok:false,err:''};redraw();refresh(false)};
 
 /* ---------- maker: a short form drafts a nebula, then a card to check and add ---------- */
@@ -422,18 +425,31 @@ const DEVICE=load('neb.device',null)||(()=>{const d='mac-'+Math.random().toStrin
 let backupAt=load('neb.sync.at',0),unsaved=load('neb.sync.dirty',false),pushT=0,pushing=false;
 /* unsaved: this Mac has changes the sheet doesn't have yet. No clocks are compared between devices. */
 const setDirty=v=>{unsaved=v;try{localStorage.setItem('neb.sync.dirty',JSON.stringify(v))}catch{}};
+/* sealing: in the Mac app the native side does it with the key in the Keychain; in a plain browser (tests) WebCrypto stands in */
+const b64=u=>{let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(t)},unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const devKey=async()=>{let k=sessionStorage.getItem('dev.key');if(!k){k=b64(crypto.getRandomValues(new Uint8Array(32)));sessionStorage.setItem('dev.key',k)}return crypto.subtle.importKey('raw',unb64(k),'AES-GCM',false,['encrypt','decrypt'])};
+const seal=async text=>{if(desk)return invoke('sync_seal',{text});const iv=crypto.getRandomValues(new Uint8Array(12));return JSON.stringify({enc:'v1',iv:b64(iv),ct:b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await devKey(),new TextEncoder().encode(text))))})};
+const unseal=async data=>{if(desk)return invoke('sync_unseal',{data});let o;try{o=JSON.parse(data)}catch{throw 'not_sealed'}if(o?.enc!=='v1')throw 'not_sealed';
+ try{return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},await devKey(),unb64(o.ct)))}catch{throw 'wrong_key'}};
+let keyProblem=false;
 const markChanged=()=>{setDirty(true);clearTimeout(pushT);pushT=setTimeout(()=>backup(),8000)};
 const backup=async(force)=>{if(pushing||(!unsaved&&!force))return;pushing=true;
  try{const r=(await call('sync-get')).sync;
   /* never overwrite a copy from another device that this Mac hasn't seen */
   if(r&&r.data&&r.device!==DEVICE&&r.at!==backupAt){pushing=false;return pull()}
-  const at=Date.now(),o=await call('sync-put',{data:JSON.stringify(dump()),at,device:DEVICE});backupAt=o.at||at;keep('neb.sync.at',backupAt);setDirty(false);drawFeedState()}
+  const at=Date.now(),o=await call('sync-put',{data:await seal(JSON.stringify(dump())),at,device:DEVICE});backupAt=o.at||at;keep('neb.sync.at',backupAt);setDirty(false);drawFeedState()}
  catch{}finally{pushing=false}};
 /* pull: a copy this Mac hasn't seen, from another device. Nothing unsaved here: use it. Both changed: ask. */
 let asking=false;
 const pull=async()=>{let r;try{r=(await call('sync-get')).sync}catch{return}
  if(!r||!r.data){if(unsaved||log.length)backup(true);return}
  if(r.device===DEVICE||r.at===backupAt){if(unsaved)backup();return}
+ /* another Mac's copy: open it first; if this Mac can't, never overwrite it */
+ let text;try{text=await unseal(r.data);keyProblem=false}catch(e){
+  /* not sealed: not from a Nebula app, so it is ignored and replaced by this Mac's sealed copy */
+  if(String(e).includes('not_sealed')){backupAt=r.at;keep('neb.sync.at',r.at);return backup(true)}
+  keyProblem=true;drawFeedState();if(!asking)toast('Your backup was locked by another Mac. Paste its sync key in Settings → Connection',null,'',8000);return}
+ r={...r,data:text};
  const apply=()=>{asking=false;backupAt=r.at;keep('neb.sync.at',r.at);setDirty(false);restore(r.data,true)};
  if(!unsaved)return apply();
  if(asking)return;asking=true;

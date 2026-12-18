@@ -182,6 +182,9 @@ nav [aria-current]{color:var(--ink)}nav [aria-current] svg{stroke-width:2.1}
 <label class="small" for="conKey" style="display:block;margin:14px 0 6px">Key</label>
 <input id="conKey" type="password" autocomplete="off" spellcheck="false" placeholder="From the script’s setup log">
 <div class="row"><button class="btn" id="conSave">Connect</button><button class="btn q" id="conClear">Disconnect</button></div>
+<label class="small" for="keyIn" style="display:block;margin:18px 0 6px">Sync key (only to set up another Mac)</label>
+<input id="keyIn" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the other Mac’s sync key">
+<div class="row"><button class="btn q" id="keyUse">Use this key</button><button class="btn q" id="keyCopy">Copy this Mac’s key</button></div>
 <p class="small">Nebula reads your newest briefs from the Brief Log tab of your Nebula Engine sheet, and backs up your journal, progress and follows to its hidden App Sync tab. The address and key are kept in your Mac’s Keychain.</p>
 </div></div>
 <div class="sec"><div class="opt" style="padding:10px 0"><h2>Appearance</h2><div class="seg" id="theme" role="group" aria-label="Appearance"><button data-t="system">System</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div></div></div>

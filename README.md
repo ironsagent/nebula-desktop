@@ -42,7 +42,7 @@ key ever leaks, run `newKey` in the script and paste the new key into the app.
 | --- | --- |
 | Sync | Reads the newest AI and Markets records from the Brief Log. Runs on open, every 30 minutes, at each refresh time, and when you press **Sync** (on each brief, in Explore, in Settings, or from the menu bar). Keeps the last good copy, so it works offline. **Clear and re-download** drops the saved copy and fetches fresh. |
 | Explore | One topic per brief section over the 7 days up to the newest brief. Follow (adds a tab), Hide, vote stories up or down. Videos from approved channels appear in their topic and mixed into For you. |
-| App Sync | Your nebulas, journal, progress, follows and votes are backed up to the sheet's hidden App Sync tab a few seconds after each change. A newer copy from another device is used on Sync if nothing changed here; if both changed, Nebula asks. |
+| App Sync | Your nebulas, journal, progress, follows and votes are encrypted on the Mac (AES-256-GCM, key in the Keychain) and backed up to the sheet's hidden App Sync tab a few seconds after each change. The sheet only ever holds scrambled text; unsealed data in that tab is ignored. Another Mac needs the same sync key (Settings → Connection). A newer copy from another device is used on Sync if nothing changed here; if both changed, Nebula asks. |
 | YouTube | Only channels listed in `src/data/channels.json` (each approved by Duwan, with the Explore topic it belongs to). |
 | Connection | The script's address and key live in the macOS Keychain. The page never sees them. |
 | Notifications, menu bar, ⌘⇧N | As before. |

@@ -1,1 +1,86 @@
-[]
+[
+ {
+  "handle": "@aiexplained-official",
+  "name": "AI Explained",
+  "topic": "ai:models",
+  "approved": "2026-12-18"
+ },
+ {
+  "handle": "@AndrejKarpathy",
+  "name": "Andrej Karpathy",
+  "topic": "ai:models",
+  "approved": "2026-12-18"
+ },
+ {
+  "handle": "@YannicKilcher",
+  "name": "Yannic Kilcher",
+  "topic": "ai:models",
+  "approved": "2026-12-18"
+ },
+ {
+  "handle": "@TwoMinutePapers",
+  "name": "Two Minute Papers",
+  "topic": "ai:models",
+  "approved": "2026-12-18"
+ },
+ {
+  "handle": "UChhw6DlKKTQ9mYSpTfXUYqA",
+  "name": "Starter Story",
+  "topic": "ai:builders",
+  "approved": "2026-12-18"
+ },
+ {
+  "handle": "@ycombinator",
+  "name": "Y Combinator",
+  "topic": "ai:builders",
+  "approved": "2026-12-18"
+ },
+ {
+  "handle": "@Fireship",
+  "name": "Fireship",
+  "topic": "ai:tools_repos",
+  "approved": "2026-12-18"
+ },
+ {
+  "handle": "@LatentSpacePod",
+  "name": "Latent Space",
+  "topic": "ai:tools_repos",
+  "approved": "2026-12-18"
+ },
+ {
+  "handle": "@DwarkeshPatel",
+  "name": "Dwarkesh Patel",
+  "topic": "ai:where_ai_lands",
+  "approved": "2026-12-18"
+ },
+ {
+  "handle": "@a16z",
+  "name": "a16z",
+  "topic": "ai:where_ai_lands",
+  "approved": "2026-12-18"
+ },
+ {
+  "handle": "UCrM7B7SL_g1edFOnmj-SDKg",
+  "name": "Bloomberg Technology",
+  "topic": "ai:where_ai_lands",
+  "approved": "2026-12-18"
+ },
+ {
+  "handle": "@ThePlainBagel",
+  "name": "The Plain Bagel",
+  "topic": "markets:stories",
+  "approved": "2026-12-18"
+ },
+ {
+  "handle": "@BenFelixCSI",
+  "name": "Ben Felix",
+  "topic": "markets:stories",
+  "approved": "2026-12-18"
+ },
+ {
+  "handle": "@PBoyle",
+  "name": "Patrick Boyle",
+  "topic": "markets:stories",
+  "approved": "2026-12-18"
+ }
+]

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2 · Approved YouTube channels
+- 14 channels approved by Duwan on Dec 18 (`src/data/channels.json`): AI Explained, Andrej Karpathy, Yannic Kilcher, Two Minute Papers (Models); Starter Story, Y Combinator (Builders); Fireship, Latent Space (Tools and repos); Dwarkesh Patel, a16z, Bloomberg Technology (Where AI is landing); The Plain Bagel, Ben Felix, Patrick Boyle (Markets).
+- Settings → Connection says how many channels were found and names any that weren't.
+- The sheet script accepts channel ids as well as handles, and caches each channel's videos for an hour.
+
 ## 0.1.1 · Sync from the Brief Log
 - Briefs now come from the Brief Log tab your brief runs already write, through a small script in the Nebula Engine sheet (`sheet-script/Code.gs`). The GitHub feed key is gone.
 - **Sync** on every brief, in Explore, in Settings and in the menu bar, plus **Clear and re-download**.

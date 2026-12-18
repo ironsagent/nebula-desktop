@@ -122,7 +122,9 @@ try:
         cnt = pg.locator("#count").inner_text()
         check(cnt.endswith("Los Angeles time"), f"times follow this Mac's zone: {cnt}")
         pg.locator('[data-pane="feedPane"]').click()
-        check("backed up" in pg.locator("#feedInfo").inner_text(), "Connection shows the last backup")
+        info = pg.locator("#feedInfo").inner_text()
+        check("backed up" in info, "Connection shows the last backup")
+        check("2 of 3 channels found; not found: Broken" in info, f"Connection names a YouTube channel it couldn't find: {info[-80:]}")
         pg.screenshot(path=str(SHOTS / "5-settings.png"), full_page=True)
 
         # another device saves newer data; nothing changed here since: Sync takes it

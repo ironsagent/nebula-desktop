@@ -162,16 +162,22 @@ function syncPut_(req) {
   return at;
 }
 
-/** Newest videos of approved channels, by YouTube handle. Channel ids are looked up once and kept. */
+/**
+ * Newest videos of approved channels, by YouTube handle (@name) or channel id (UC…).
+ * Handles are looked up once and kept; each channel's list is cached for an hour.
+ */
 function videos_(channels) {
   if (!Array.isArray(channels)) return [];
   var props = PropertiesService.getScriptProperties();
+  var cache = CacheService.getScriptCache();
   return channels.slice(0, MAX_CHANNELS).map(function (c) {
     var handle = String(c && c.handle || '').replace(/^@/, '');
     var out = { handle: handle, videos: [] };
     if (!/^[A-Za-z0-9._-]{3,40}$/.test(handle)) { out.error = 'bad_handle'; return out; }
+    var hit = cache.get('v:' + handle.toLowerCase());
+    if (hit) return JSON.parse(hit);
     try {
-      var id = props.getProperty('yt:' + handle.toLowerCase());
+      var id = /^UC[\w-]{22}$/.test(handle) ? handle : props.getProperty('yt:' + handle.toLowerCase());
       if (!id) {
         var page = UrlFetchApp.fetch('https://www.youtube.com/@' + encodeURIComponent(handle),
           { muteHttpExceptions: true, followRedirects: true, headers: { 'Accept-Language': 'en' } });
@@ -190,6 +196,7 @@ function videos_(channels) {
         var vid = en.getChildText('videoId', yt);
         return { id: vid, title: en.getChildText('title', atom), published: en.getChildText('published', atom) };
       }).filter(function (v) { return /^[\w-]{11}$/.test(v.id); });
+      cache.put('v:' + handle.toLowerCase(), JSON.stringify(out), 3600);
     } catch (err) {
       out.error = 'failed';
     }

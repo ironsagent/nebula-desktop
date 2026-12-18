@@ -1,0 +1,8 @@
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+src/dev-feed/
+*.key
+*.pass
+.DS_Store
+tests/shots/

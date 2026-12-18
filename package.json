@@ -1,0 +1,21 @@
+{
+  "name": "nebula-desktop",
+  "version": "0.1.0",
+  "description": "Nebula daily briefs for Mac",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "bump": "node scripts/bump.mjs",
+    "qa": "python3 tests/qa_app.py"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  },
+  "dependencies": {
+    "@fontsource/newsreader": "^5.3.1",
+    "qrcode-generator": "^1.4.4"
+  },
+  "private": true
+}

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nebula</title>
+<style>
+@font-face{font-family:"Newsreader";font-style:normal;font-weight:300 450;font-display:swap;src:url(fonts/newsreader-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Newsreader";font-style:normal;font-weight:451 700;font-display:swap;src:url(fonts/newsreader-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Newsreader";font-style:italic;font-weight:300 700;font-display:swap;src:url(fonts/newsreader-latin-400-italic.woff2) format("woff2")}
+:root{color-scheme:light dark;--paper:light-dark(#faf9f6,#1b1a17);--canvas:light-dark(#e7e3da,#0d0c0a);--ink:light-dark(#1a1a1a,#f2efe8);
+--soft:light-dark(#4d4c49,#c4c1b9);--mute:light-dark(#6b6964,#9c9992);--hair:light-dark(#e6e4df,#34322e);--line:light-dark(#cfccc5,#4b4943);--press:light-dark(#f1efea,#25231f);
+--serif:"Newsreader",Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box;min-width:0;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--canvas);color:var(--ink);font:400 17px/1.55 var(--serif);display:flex;justify-content:center;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;min-height:44px}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{width:100%;max-width:460px;height:100%;background:var(--paper);display:flex;flex-direction:column;position:relative}
+@media(min-width:500px){.app{border-inline:1px solid var(--line)}}
+header{flex:none;display:flex;align-items:center;justify-content:space-between;padding:8px 12px 0 24px}
+.mark{font:500 16px/1 var(--serif);flex:1}
+#tabs,#xtabs{flex:1;display:flex;gap:22px;overflow-x:auto;scrollbar-width:none;margin-right:8px}
+#xtabs::-webkit-scrollbar,#tabs::-webkit-scrollbar{display:none}
+#tabs button,#xtabs button{flex:none;font:500 15px/1 var(--sans);color:var(--mute);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tabs [aria-current],#xtabs [aria-current]{color:var(--ink);-webkit-text-stroke:.45px currentColor}
+.icon{width:44px;display:grid;place-items:center;color:var(--mute)}
+svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+main{flex:1;min-height:0;display:flex}
+.view{flex:1;overflow-y:auto;scrollbar-width:none}
+#today{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
+.neb{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;scrollbar-width:none;padding:18px 24px 56px}
+.view::-webkit-scrollbar,.neb::-webkit-scrollbar{display:none}
+#journal,#settings,#explore{padding:18px 24px 56px}
+h1{font-weight:380;font-size:36px;line-height:1.08;letter-spacing:-.015em;overflow-wrap:anywhere}
+.sub{font:400 14px/1.4 var(--sans);color:var(--mute);margin-top:4px}
+h2{font-weight:380;font-size:22px;line-height:1.28}
+.sec{border-top:1px solid var(--hair)}
+.sub+.sec{margin-top:26px}
+.sec>button{width:100%;display:flex;justify-content:space-between;align-items:baseline;text-align:left;padding:20px 0}
+.sec>button span{font:400 14px/1 var(--sans);color:var(--mute)}
+.sec .in{padding-bottom:28px}
+.in p+p{margin-top:14px}
+.timer{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+.clock{font:380 46px/1 var(--serif);font-variant-numeric:tabular-nums;min-width:104px}
+.btn{font:600 14px/1 var(--sans);padding:0 20px;border-radius:99px;background:var(--ink);color:var(--paper)}
+.btn.q{background:none;color:var(--ink);border:1px solid var(--line)}
+.min{color:var(--mute);transition:color .4s}
+.min.on{color:var(--ink)}
+.x{margin-top:34px}.x:first-child{margin-top:0}
+.x h3{font:600 14px/1.3 var(--sans);margin-bottom:10px}
+.vs{font-size:19px;line-height:1.6}
+.vs sup{font:500 11px/1 var(--sans);color:var(--mute);margin-right:3px}
+.small{font:400 14px/1.5 var(--sans);color:var(--mute)}
+.ask{display:block;width:100%;text-align:left;padding:14px 0;border-top:1px solid var(--hair);line-height:1.45}
+.ask:first-of-type{border-top:0;padding-top:0}
+textarea,input,select{width:100%;background:var(--press);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:17px}
+textarea{min-height:104px;resize:vertical;line-height:1.5;display:block}
+.row{display:flex;gap:10px;margin:12px 0 18px;flex-wrap:wrap}
+ul{list-style:none;padding:0}
+.story{padding:22px 0;border-top:1px solid var(--hair)}
+.story p{margin-top:8px;color:var(--soft)}
+.story .foot{display:flex;align-items:center;flex-wrap:wrap;gap:0 16px;margin-top:4px}
+.story a{font:500 14px/1 var(--sans);color:var(--mute);display:inline-block;padding:12px 0 4px;text-underline-offset:3px}
+.vote{display:inline-flex;margin-left:auto;gap:2px}
+.vote button{width:40px;min-height:40px;display:grid;place-items:center;color:var(--mute);border-radius:99px}
+.vote button[aria-pressed=true]{color:var(--paper);background:var(--ink)}
+.vote svg{width:18px;height:18px}
+.label{font:600 13px/1.3 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-top:30px}
+table{width:100%;border-collapse:collapse;font:400 15px/1 var(--sans);font-variant-numeric:tabular-nums;margin:26px 0 22px}
+td,th{padding:11px 0;text-align:right;font-weight:400}th{color:var(--mute);font-size:13px}td:first-child,th:first-child{text-align:left}td:first-child{font-weight:600}tr+tr td{border-top:1px solid var(--hair)}
+.entry{padding:20px 0;border-top:1px solid var(--hair)}
+.entry .q{font-style:italic;color:var(--soft);margin:6px 0}
+.entry p{white-space:pre-wrap;overflow-wrap:anywhere}
+.entry button{font:500 14px/1 var(--sans);color:var(--mute);margin-right:18px}
+.item{border-top:1px solid var(--hair);background:var(--paper)}
+.item.drag{background:var(--press)}
+.line{display:flex;align-items:center;gap:12px}
+.grip{flex:none;width:32px;height:64px;touch-action:none;cursor:grab;color:var(--mute);display:grid;place-items:center;justify-items:start}
+.name{flex:1;text-align:left;padding:14px 0;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.name h2{overflow-wrap:anywhere}.off h2{color:var(--mute)}
+.more{padding:4px 0 22px 44px}
+.more label,.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;font:400 15px/1.3 var(--sans);min-height:52px}
+.more input[type=time]{width:142px;font:400 16px/1 var(--sans);padding:10px}
+input[type=checkbox]{appearance:none;flex:none;width:46px;height:28px;padding:0;border-radius:99px;background:var(--paper);border:1px solid var(--mute);position:relative;cursor:pointer}
+input[type=checkbox]::after{content:"";position:absolute;left:4px;top:4px;width:18px;height:18px;border-radius:50%;background:var(--mute);transition:transform .15s}
+input[type=checkbox]:checked{background:var(--ink);border-color:var(--ink)}input[type=checkbox]:checked::after{transform:translateX(18px);background:var(--paper)}
+.think{border-top:1px solid var(--hair);padding-top:20px;margin-top:20px}
+#maker label{display:block;font:500 14px/1.3 var(--sans);margin:16px 0 6px}
+.day{appearance:none;width:auto;max-width:100%;background:none;border:0;border-radius:0;padding:6px 20px 6px 0;font:400 16px/1.3 var(--sans);color:var(--mute);cursor:pointer;background:linear-gradient(45deg,transparent 50%,var(--mute) 50%) right 6px center/5px 5px no-repeat,linear-gradient(-45deg,transparent 50%,var(--mute) 50%) right 1px center/5px 5px no-repeat}
+.day option{color:#1a1a1a;background:#faf9f6}
+.day+.sec{margin-top:20px}
+.ref{margin:20px 0 8px}.x h3+.ref{margin-top:0}
+.end{border-top:1px solid var(--ink);padding-top:22px;margin-top:4px}
+.past{border-top:1px solid var(--hair)}
+.past>button{display:block;width:100%;text-align:left;padding:18px 0}
+.sum{display:block;margin-top:6px;line-height:1.45;color:var(--soft)}
+.past .entry:first-of-type{border-top:0;padding-top:0}
+#free{background:none;border:0;border-radius:0;padding:0;min-height:30vh;font-size:20px;outline-offset:8px}
+#card{border:1px solid var(--line);border-radius:16px;padding:20px;margin:20px 0}
+#card .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.parts li{padding:12px 0;border-top:1px solid var(--hair)}.parts li:first-child{border:0}
+.parts b{font:600 15px/1.4 var(--sans)}.parts span{display:block;color:var(--soft);line-height:1.45}
+#xtabs{gap:18px}
+.pick{display:flex;justify-content:space-between;align-items:center;width:100%;padding:15px 0;border-top:1px solid var(--hair);text-align:left}.pick span{font:500 15px/1 var(--sans);color:var(--mute)}
+#xbar{flex:none;border-bottom:1px solid var(--hair)}
+.srch{display:flex;align-items:center;gap:10px;margin:12px 24px 4px;padding:0 16px;background:var(--press);border:1px solid var(--line);border-radius:99px;color:var(--mute)}
+.srch:focus-within{border-color:var(--ink)}.srch svg{flex:none}.srch button{flex:none;font:600 15px/1 var(--sans);color:var(--ink)}
+#find{flex:1;border:0;background:none;padding:12px 0;font-size:17px;color:var(--ink);outline:0;text-overflow:ellipsis}
+#xtabs{padding:0 24px;margin:0}
+#explore.pg{padding:0;overflow:hidden;display:flex}#explore.pg #browse{flex:1;display:flex}
+#explore.pg #shelf{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;outline-offset:-3px}
+#explore.pg #shelf::-webkit-scrollbar{display:none}
+.track{flex:0 0 100%;display:flex;min-width:100%}
+.page{contain:content;flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;scrollbar-width:none;padding:22px 24px 40px}
+#shelf h2,#shelf .sum,#shelf .small{display:block;text-align:left}
+#shelf .sum{font-size:16px}#shelf .small{margin-top:8px}
+.lead{display:block;width:100%;text-align:left;padding:4px 0 26px}.lead h2{font-size:32px;line-height:1.1;letter-spacing:-.01em}#shelf .lead .sum{font-size:18px;margin-top:10px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--hair);padding:18px 0 22px}
+.cols button{display:block;text-align:left;vertical-align:top;align-self:start}.cols button+button{border-left:1px solid var(--hair);padding-left:14px}.cols button:first-child{padding-right:14px}.cols h2{font-size:19px;line-height:1.2}#shelf .cols .sum{font-size:15px;line-height:1.42}
+.fr{display:block;width:100%;text-align:left;padding:18px 0;border-bottom:1px solid var(--hair)}.page>.fr:first-child{padding-top:0}.fr:last-child{border-bottom:0}
+#read h1{margin-top:8px}
+.acts{display:flex;border-block:1px solid var(--hair);margin-top:32px}
+.acts button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;font:500 15px/1 var(--sans)}
+.acts button+button{border-left:1px solid var(--hair)}
+.panel{padding-top:20px}
+#back{display:flex;align-items:center;gap:6px;font:500 15px/1 var(--sans);color:var(--mute);margin:-6px 0 8px -5px}
+.sig{display:flex;justify-content:space-between;padding:12px 0;border-top:1px solid var(--hair);font:400 15px/1.3 var(--sans)}
+#savedH{margin:34px 0 10px}
+#share{padding:18px 24px 56px}
+#qr{background:#fff;padding:18px;border-radius:14px;width:min(100%,280px);margin:26px 0 20px}#qr svg{display:block;width:100%;height:auto;stroke:none}
+#shUrl{font:400 16px/1.2 var(--sans);color:var(--mute);text-overflow:ellipsis}
+.box{border-top:1px solid var(--hair);padding:18px 0}
+.box h2{margin-bottom:6px}
+nav{flex:none;display:flex;border-top:1px solid var(--hair);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;height:58px;display:grid;place-items:center;color:var(--mute)}nav svg{width:25px;height:25px}
+nav [aria-current]{color:var(--ink)}nav [aria-current] svg{stroke-width:2.1}
+#toast{position:absolute;left:50%;bottom:72px;transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:99px;padding:4px 18px;font:500 14px/1.3 var(--sans);display:flex;align-items:center;gap:14px;white-space:nowrap;min-height:44px;max-width:92%}
+#toast button{text-decoration:underline;color:inherit}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div id="tabs" role="navigation" aria-label="Nebulas"></div><span class="mark" hidden>Nebula</span><button class="icon" id="gear" aria-label="Your nebulas and settings"><svg viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.5"/><circle cx="8" cy="16" r="2.5"/></svg></button></header>
+<div id="xbar" hidden><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="find" type="text" maxlength="200" aria-label="Search topics and stories" placeholder="Search topics and stories" autocomplete="off"><button id="done" hidden>Done</button></div><div id="xtabs" role="navigation" aria-label="Explore sections"></div></div>
+<main>
+<div class="view" id="today" tabindex="0" aria-label="Today"></div>
+<div class="view" id="journal" hidden>
+<textarea id="free" aria-label="Journal" placeholder="What’s on your mind?"></textarea>
+<div class="row"><button class="btn" id="saveFree">Save</button></div>
+<div id="entries"></div>
+</div>
+<div class="view" id="settings" hidden>
+<h1>Your nebulas</h1><p class="sub" id="count"></p>
+<div id="list" style="margin-top:22px"></div>
+<div class="row"><button class="btn q" id="newNeb">New nebula</button><button class="btn q" id="byTime" hidden>Sort by time</button></div>
+<h2 id="savedH" hidden>Saved</h2><div id="saved"></div>
+<div class="sec" style="margin-top:34px"><button id="sigBtn" aria-expanded="false"><h2>What shapes Explore</h2></button><div id="sig" hidden></div></div>
+<div class="sec"><button data-pane="feedPane" aria-expanded="false"><h2>Live briefs</h2><span id="feedState"></span></button><div class="in" id="feedPane" hidden>
+<p class="small" id="feedInfo"></p>
+<label class="small" for="tok" style="display:block;margin:14px 0 6px">Feed key (read-only GitHub token)</label>
+<input id="tok" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the key once">
+<div class="row"><button class="btn" id="tokSave">Save key</button><button class="btn q" id="tokClear">Remove key</button><button class="btn q" id="refresh">Refresh now</button></div>
+<p class="small">The key is kept in your Mac’s Keychain, never in this window’s storage.</p>
+</div></div>
+<div class="sec"><button data-pane="notePane" aria-expanded="false"><h2>Notifications</h2></button><div class="in" id="notePane" hidden>
+<label class="opt">Notify me at each refresh time<input type="checkbox" id="notify"></label>
+<p class="small">Shortcut: ⌘⇧N shows or hides Nebula from anywhere. Closing the window keeps Nebula in the menu bar, so notifications still arrive.</p>
+</div></div>
+<div class="sec"><button data-pane="dataPane" aria-expanded="false"><h2>Your data</h2></button><div class="in" id="dataPane" hidden>
+<p class="small">Export saves your nebulas, journal, progress and Explore choices as one file. Import replaces what’s here with a file, or with text copied from the web version’s Export.</p>
+<div class="row"><button class="btn" id="exp">Export</button><button class="btn q" id="impFile">Import file</button><input type="file" id="impPick" accept="application/json,.json" hidden></div>
+<textarea id="impText" aria-label="Paste exported data" placeholder="Or paste exported data here" style="min-height:64px"></textarea>
+<div class="row"><button class="btn q" id="impPaste">Import pasted data</button></div>
+</div></div>
+<div class="sec"><button data-pane="updPane" aria-expanded="false"><h2>Updates</h2><span id="ver"></span></button><div class="in" id="updPane" hidden>
+<p class="small" id="updInfo">Nebula checks for updates each time it opens.</p>
+<div class="row"><button class="btn q" id="updCheck">Check now</button></div>
+</div></div>
+</div>
+<div class="view" id="explore" hidden>
+<div id="browse"><div id="shelf" tabindex="0" aria-label="Explore"></div></div>
+<div id="read" hidden></div>
+<div id="maker" hidden>
+<h1>New nebula</h1>
+<form id="talk"><label for="say">What do you want each day?</label><input id="say" maxlength="60" autocomplete="off" placeholder="e.g. Learn the basics of sales">
+<div class="row"><button class="btn" id="send">Draft it</button><button class="btn q" type="button" id="cancel">Cancel</button></div></form>
+<div id="card" hidden></div>
+</div>
+</div>
+<div class="view" id="share" hidden>
+<h1 id="shName"></h1><p class="sub" id="shSub"></p>
+<div id="qr" role="img" aria-label="QR code for this nebula"></div>
+<input id="shUrl" readonly aria-label="Share link">
+<div class="row"><button class="btn" id="shCopy">Copy link</button><button class="btn q" id="shBack">Done</button></div>
+<p class="small">The link opens the web version. Your journal, progress and ETF list stay private.</p>
+</div>
+</main>
+<nav aria-label="Main"><button data-v="today" aria-current="page" aria-label="Feed"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h8"/></svg></button><button data-v="explore" aria-label="Explore"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M15.6 8.4l-2 5.2-5.2 2 2-5.2z"/></svg></button><button data-v="journal" aria-label="Journal"><svg viewBox="0 0 24 24"><path d="M14.5 5.5l4 4L9 19l-4.8.8L5 15z"/><path d="M12.5 7.5l4 4"/></svg></button></nav>
+<div id="toast" role="status" hidden></div>
+</div>
+<script src="vendor/qrcode.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

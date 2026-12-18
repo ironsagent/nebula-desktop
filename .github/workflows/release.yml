@@ -1,0 +1,54 @@
+name: Release
+
+# Push a tag like v0.1.1 and this builds the Mac app on GitHub's Macs, signs the
+# update, and publishes a GitHub Release with:
+#   Nebula_<version>_universal.dmg   the installer (Apple silicon and Intel)
+#   Nebula.app.tar.gz + .sig         what the in-app updater downloads
+#   latest.json                      what the app checks for a newer version
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag, package.json and tauri.conf.json must agree
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          APP=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          PKG=$(node -p "require('./package.json').version")
+          CARGO=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)
+          echo "tag $TAG · app $APP · package $PKG · cargo $CARGO"
+          test "$TAG" = "$APP" && test "$TAG" = "$PKG" && test "$TAG" = "$CARGO"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The updater key: without it the app can't trust its own updates.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: Nebula ${{ github.ref_name }}
+          releaseBody: See CHANGELOG.md for what changed. First install? Open the .dmg, drag Nebula to Applications, then right-click Nebula → Open the first time.
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true
+          args: --target universal-apple-darwin

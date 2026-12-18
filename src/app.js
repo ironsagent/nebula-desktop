@@ -31,7 +31,7 @@ const call=async(action,extra={})=>{let o;
  if(desk)o=JSON.parse(await invoke('nebula_call',{action,payload:extra}));
  else if(action==='sync-get')o={ok:true,sync:JSON.parse(sessionStorage.getItem('dev.sync')||'null')};
  else if(action==='sync-put'){sessionStorage.setItem('dev.sync',JSON.stringify({at:extra.at,device:extra.device,data:extra.data}));o={ok:true,at:extra.at}}
- else o=await fetch('dev-feed/'+action+'.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status===404?'not_connected':'HTTP '+r.status);return r.json()});
+ else o=await fetch('dev-feed/'+action+'.json',{cache:'no-store'}).catch(()=>{throw new Error('offline')}).then(r=>{if(!r.ok)throw new Error(r.status===404?'not_connected':'HTTP '+r.status);return r.json()});
  if(!o?.ok)throw new Error(o?.error||'failed');return o};
 const AI_SECTIONS={early:'Early signals',models:'Models',tools_repos:'Tools and repos',compute_infra:'Compute and infrastructure',builders:'Builders',where_ai_lands:'Where AI is landing',also_today:'Also today',small_shifts:'Small shifts to watch',emerging_shifts:'Emerging shifts',keep_learning:'Keep learning'};
 const NOT_TOPICS=new Set(['also_today','small_shifts','keep_learning','tomorrow']);
@@ -69,9 +69,10 @@ const refreshVideos=async()=>{if(!CHANNELS.length)return;try{const o=await call(
  for(const ch of o.channels||[]){const c=CHANNELS.find(x=>x.handle.replace(/^@/,'').toLowerCase()===String(ch.handle).toLowerCase());if(!c)continue;if(ch.error)missing.push(c.name);
   for(const v of ch.videos||[]){if(!/^[\w-]{11}$/.test(v.id))continue;(by[c.topic]??=[]).push({id:v.id,title:String(v.title||''),published:String(v.published||''),channel:c.name})}}
  for(const k in by)by[k].sort((a,b)=>b.published.localeCompare(a.published)).splice(8);VIDS={at:Date.now(),byTopic:by,missing};keep('neb.feed.videos',VIDS)}catch{}};
+/* the date says how fresh a brief is; a line appears only when something needs you */
 const feedLine=()=>{if(!FEED)return ERR[fstate.err]||'Waiting for the first sync';
- return fstate.ok&&Date.now()-fstate.at<36e5?'Synced '+hm(fstate.at):'Saved copy'+(fstate.at?' from '+new Date(fstate.at).toLocaleDateString('en-US',{month:'short',day:'numeric'})+', '+hm(fstate.at):'')};
-const markFeedLine=()=>$$('.fline').forEach(p=>p.textContent=feedLine());
+ return fstate.ok||!fstate.err||fstate.err==='offline'?'':ERR[fstate.err]||'Couldn’t sync. Showing your saved copy'};
+const markFeedLine=()=>$$('.fline').forEach(p=>{p.textContent=feedLine();p.hidden=!p.textContent});
 const syncBtn='<button class="syncb" data-sync aria-label="Sync now" title="Sync now"><svg viewBox="0 0 24 24"><path d="M19 8a7.5 7.5 0 0 0-13.3-1.5M5 4v3.5h3.5M5 16a7.5 7.5 0 0 0 13.3 1.5M19 20v-3.5h-3.5"/></svg></button>';
 
 /* ---------- content ---------- */
@@ -101,10 +102,10 @@ const table=p=>p?.headers?.length?`<table><tr>${p.headers.map(h=>`<th>${esc(h)}<
 const looking={};
 const shortDate=iso=>{const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})};
 const briefPanel=n=>{const all=FEED?.days?.[n.feed]||(FEED?.briefs?.[n.feed]?[FEED.briefs[n.feed]]:[]),e=all.find(x=>x.date===looking[n.id])||all[0];
- if(!e)return `<div class="dhead"><h1>${esc(n.name)}</h1>${syncBtn}</div><p class="sub fline">${esc(feedLine())}</p><div class="sec"><p class="small" style="padding:22px 0">Today’s ${esc(n.name)} brief appears here once the engine publishes it.</p></div>`;
+ if(!e)return `<div class="dhead"><h1>${esc(n.name)}</h1>${syncBtn}</div><p class="sub fline" ${feedLine()?'':'hidden'}>${esc(feedLine())}</p><div class="sec"><p class="small" style="padding:22px 0">Today’s ${esc(n.name)} brief appears here once the engine publishes it.</p></div>`;
  const many=e.sections.length>1;
  const pick=all.length>1?`<select data-look aria-label="Choose a day">${all.map(x=>`<option value="${esc(x.date)}" ${x===e?'selected':''}>${esc(longDate(x.date))}</option>`).join('')}</select>`:'';
- return `<div class="dhead"><div class="dpick${pick?' can':''}"><h1>${esc(longDate(e.date))}</h1>${pick}</div>${syncBtn}</div><p class="sub fline">${esc(feedLine())}</p>${e!==all[0]?'<p class="small" style="margin-top:6px">An earlier day. Tap the date to go back to the newest.</p>':''}${table(e.portfolio)}${e.portfolio?'':'<div style="height:14px"></div>'}`+
+ return `<div class="dhead"><div class="dpick${pick?' can':''}"><h1>${esc(longDate(e.date))}</h1>${pick}</div>${syncBtn}</div><p class="sub fline" ${feedLine()?'':'hidden'}>${esc(feedLine())}</p>${e!==all[0]?'<p class="small" style="margin-top:6px">An earlier day. Tap the date to go back to the newest.</p>':''}${table(e.portfolio)}${e.portfolio?'':'<div style="height:14px"></div>'}`+
   e.sections.map(s=>(many?`<p class="label">${esc(s.label)}</p>`:'')+s.items.map(it=>story(it,`${e.brief}:${s.key}`)).join('')).join('')+
   (n.feed==='markets'?'<p class="small" style="margin-top:12px">Not financial advice.</p>':'')};
 const topicOf=key=>EXPLORE?.topics?.find(t=>t.key===key);
@@ -114,7 +115,7 @@ const fresh=v=>Date.now()-new Date(v.published).getTime()<7*864e5;
 const videosFor=key=>{const seen=new Set();return (VIDS.byTopic?.[key]||[]).filter(v=>fresh(v)&&!seen.has(v.channel)&&seen.add(v.channel))};
 const watch=key=>{const v=videosFor(key).slice(0,2);return v.length?`<p class="label">Watch</p>${v.map(video).join('')}`:''};
 const topicPanel=n=>{const t=topicOf(n.topic);
- return `<div class="dhead"><h1>${esc(n.name)}</h1>${syncBtn}</div><p class="sub fline">${esc(feedLine())}</p>`+(t?t.items.map(it=>story(it,t.key)).join('')+watch(t.key):`<div class="sec"><p class="small" style="padding:22px 0">No new stories on this topic in the last week.</p></div>`)};
+ return `<div class="dhead"><h1>${esc(n.name)}</h1>${syncBtn}</div><p class="sub fline" ${feedLine()?'':'hidden'}>${esc(feedLine())}</p>`+(t?t.items.map(it=>story(it,t.key)).join('')+watch(t.key):`<div class="sec"><p class="small" style="padding:22px 0">No new stories on this topic in the last week.</p></div>`)};
 
 /* ---------- nebulas (days 0 = ongoing) ---------- */
 const KNOWN={spirit:{id:'spirit',plan:'spirit',name:'Spiritual',type:'Spiritual',center:'Romans 8',days:30,day:1,time:'04:00'},markets:{id:'markets',feed:'markets',name:'Markets',type:'Brief',center:'',days:0,time:'09:45'},ai:{id:'ai',feed:'ai',name:'AI',type:'Brief',center:'',days:0,time:'22:45'}};

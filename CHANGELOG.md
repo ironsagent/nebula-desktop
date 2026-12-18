@@ -6,6 +6,15 @@ plain sentence, then New / Changed / Removed / Fixed items. Every item is
 built from this file (`scripts/release_email.py`), so write it for a reader,
 not for a developer.
 
+## 0.1.3 · Patch · A quieter header
+The line under the date is gone unless something needs you.
+
+### Removed
+- **"Synced" time under the date.** The date already tells you the brief is current. Example: Markets shows "Friday, December 18" and the sync icon, nothing else.
+
+### Changed
+- **A line appears only when something's wrong.** It says what to fix, and your saved copy stays on screen. Example: "The sheet refused the key. Check it in Settings → Connection." Being offline shows no line; the date tells you which day you're reading.
+
 ## 0.1.2 · Patch · Your YouTube channels, a week of briefs, light or dark
 Your approved channels join Explore, a week of briefs is one tap away, and you choose light or dark.
 

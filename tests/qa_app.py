@@ -65,7 +65,7 @@ try:
         check("Jobs report" not in m.inner_text(), "calendar lines stay out")
         check("December 17" in m.locator("h1").inner_text(), "Markets shows the newest logged day")
         check("Not financial advice" in m.inner_text(), "Markets keeps the disclaimer")
-        check(m.locator(".fline").inner_text().startswith("Synced"), "feed line says Synced")
+        check(m.locator(".fline").is_hidden(), "no synced-time line when all is well")
         a = pg.locator('.neb[data-id="ai"]')
         labels = [x.strip().lower() for x in a.locator(".label").all_inner_texts()]
         check(labels == ["early signals", "models", "builders", "where ai is landing", "also today", "keep learning"], f"AI sections in email order: {labels}")
@@ -168,9 +168,8 @@ try:
         # offline: the saved copy stays
         pg.route("**/dev-feed/**", lambda r: r.abort())
         pg.reload(); pg.wait_for_timeout(1500)
-        line = pg.locator('.neb[data-id="markets"] .fline').inner_text()
         check(pg.locator('.neb[data-id="markets"] .story').count() == 3, "offline: Markets still shows the saved copy")
-        check(line.startswith("Synced") or "Saved copy" in line, f"offline feed line: {line}")
+        check(pg.locator('.neb[data-id="markets"] .fline').is_hidden(), "offline: no alarm, the date shows how fresh it is")
         pg.unroute("**/dev-feed/**")
 
         # a refused key: message, saved copy kept
@@ -181,6 +180,7 @@ try:
         check("refused the key" in pg.locator("#toast").inner_text(), "a refused key says so")
         pg.locator('nav button[data-v="today"]').click(); pg.wait_for_timeout(300)
         check(pg.locator('.neb[data-id="markets"] .story').count() == 3, "a refused key keeps the saved copy")
+        check("refused the key" in pg.locator('.neb[data-id="markets"] .fline').inner_text(), "a refused key shows a line under the date")
         pg.unroute("**/dev-feed/briefs.json")
 
         # clear and re-download

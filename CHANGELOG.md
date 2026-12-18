@@ -11,7 +11,8 @@ Your approved channels join Explore, a week of briefs is one tap away, and you c
 
 ### New
 - **Your YouTube channels.** The 14 you approved appear next to the stories they match: AI Explained, Andrej Karpathy, Yannic Kilcher, Two Minute Papers (Models); Starter Story, Y Combinator (Builders); Fireship, Latent Space (Tools and repos); Dwarkesh Patel, a16z, Bloomberg Technology (Where AI is landing); The Plain Bagel, Ben Felix, Patrick Boyle (Markets). Example: open the Markets topic to see a new Ben Felix video under the stories.
-- **Look back 7 days.** The Markets and AI tabs have a day picker under the date. Example: pick "Tue, Dec 15" to see that day's stories and that day's ETF prices.
+- **Look back 7 days.** Tap the date at the top of Markets or AI to pick any of the last 7 days. Example: tap "Thursday, December 17", choose Tuesday, and see that day's stories and that day's ETF prices.
+- **Sync icon by the date.** The circular arrows beside the date sync right away and spin while they work. Example: tap it after the 5:45pm Markets brief lands.
 - **Light and dark switch.** Settings → Appearance: System, Light or Dark. Example: choose Dark to keep Nebula dark even when your Mac is light.
 - **Missing-channel check.** Settings → Connection says how many channels were found. Example: "13 of 14 channels found; not found: Latent Space."
 

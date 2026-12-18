@@ -57,14 +57,14 @@ const fromRecords=recs=>{recs=recs.filter(r=>r&&TITLE[r.brief]&&/^\d{4}-\d{2}-\d
  return [{v:1,briefs,days},{v:1,topics:[...topics.values()].sort((a,b)=>b.items.length-a.items.length)}]};
 const ERR={not_connected:'Connect the sheet in Settings → Connection',denied:'The sheet refused the key. Check it in Settings → Connection',offline:'Offline',bad_url:'That isn’t the sheet’s web app address'};
 let fetching=null;
-const refresh=(quiet=true)=>fetching||(fetching=(async()=>{
+const refresh=(quiet=true)=>fetching||(fetching=(async()=>{document.documentElement.classList.add('syncing');
  try{const o=await call('briefs');const[a,b]=fromRecords(o.records||[]);
   const changed=JSON.stringify(a)!==JSON.stringify(FEED)||JSON.stringify(b)!==JSON.stringify(EXPLORE);
   if(a.briefs&&JSON.stringify(a.briefs)!==JSON.stringify(FEED?.briefs))for(const k in looking)delete looking[k];
   FEED=a;EXPLORE=b;keep('neb.feed.today',a);keep('neb.feed.explore',b);fstate={at:Date.now(),ok:true,err:''};
   await refreshVideos();if(changed)redraw();if(!quiet)toast('Synced. Briefs up to date')}
  catch(err){const m=String(err?.message||err);fstate={...fstate,ok:false,err:m.slice(0,160)};if(!quiet)toast(ERR[m]||(FEED?'Couldn’t sync. Showing your saved copy':'Couldn’t reach the sheet'))}
- finally{keep('neb.feed.state',fstate);fetching=null;drawFeedState();markFeedLine()}})());
+ finally{document.documentElement.classList.remove('syncing');keep('neb.feed.state',fstate);fetching=null;drawFeedState();markFeedLine()}})());
 const refreshVideos=async()=>{if(!CHANNELS.length)return;try{const o=await call('videos',{channels:CHANNELS.map(c=>({handle:c.handle}))}),by={},missing=[];
  for(const ch of o.channels||[]){const c=CHANNELS.find(x=>x.handle.replace(/^@/,'').toLowerCase()===String(ch.handle).toLowerCase());if(!c)continue;if(ch.error)missing.push(c.name);
   for(const v of ch.videos||[]){if(!/^[\w-]{11}$/.test(v.id))continue;(by[c.topic]??=[]).push({id:v.id,title:String(v.title||''),published:String(v.published||''),channel:c.name})}}
@@ -72,7 +72,7 @@ const refreshVideos=async()=>{if(!CHANNELS.length)return;try{const o=await call(
 const feedLine=()=>{if(!FEED)return ERR[fstate.err]||'Waiting for the first sync';
  return fstate.ok&&Date.now()-fstate.at<36e5?'Synced '+hm(fstate.at):'Saved copy'+(fstate.at?' from '+new Date(fstate.at).toLocaleDateString('en-US',{month:'short',day:'numeric'})+', '+hm(fstate.at):'')};
 const markFeedLine=()=>$$('.fline').forEach(p=>p.textContent=feedLine());
-const syncBtn='<button class="syncb" data-sync aria-label="Sync now">Sync</button>';
+const syncBtn='<button class="syncb" data-sync aria-label="Sync now" title="Sync now"><svg viewBox="0 0 24 24"><path d="M19 8a7.5 7.5 0 0 0-13.3-1.5M5 4v3.5h3.5M5 16a7.5 7.5 0 0 0 13.3 1.5M19 20v-3.5h-3.5"/></svg></button>';
 
 /* ---------- content ---------- */
 let PLAN=[];
@@ -101,10 +101,10 @@ const table=p=>p?.headers?.length?`<table><tr>${p.headers.map(h=>`<th>${esc(h)}<
 const looking={};
 const shortDate=iso=>{const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})};
 const briefPanel=n=>{const all=FEED?.days?.[n.feed]||(FEED?.briefs?.[n.feed]?[FEED.briefs[n.feed]]:[]),e=all.find(x=>x.date===looking[n.id])||all[0];
- if(!e)return `<h1>${esc(n.name)}</h1><p class="sub"><span class="fline">${esc(feedLine())}</span> · ${syncBtn}</p><div class="sec"><p class="small" style="padding:22px 0">Today’s ${esc(n.name)} brief appears here once the engine publishes it.</p></div>`;
+ if(!e)return `<div class="dhead"><h1>${esc(n.name)}</h1>${syncBtn}</div><p class="sub fline">${esc(feedLine())}</p><div class="sec"><p class="small" style="padding:22px 0">Today’s ${esc(n.name)} brief appears here once the engine publishes it.</p></div>`;
  const many=e.sections.length>1;
- const pick=all.length>1?`<select class="day" data-look aria-label="Day">${all.map((x,i)=>`<option value="${esc(x.date)}" ${x===e?'selected':''}>${i?esc(shortDate(x.date)):'Newest · '+esc(shortDate(x.date))}</option>`).join('')}</select>`:'';
- return `<h1>${esc(longDate(e.date))}</h1>${pick}<p class="sub"><span class="fline">${esc(feedLine())}</span> · ${syncBtn}</p>${e!==all[0]?'<p class="small" style="margin-top:6px">An earlier day. The newest is first in the list.</p>':''}${table(e.portfolio)}${e.portfolio?'':'<div style="height:14px"></div>'}`+
+ const pick=all.length>1?`<select data-look aria-label="Choose a day">${all.map(x=>`<option value="${esc(x.date)}" ${x===e?'selected':''}>${esc(longDate(x.date))}</option>`).join('')}</select>`:'';
+ return `<div class="dhead"><div class="dpick${pick?' can':''}"><h1>${esc(longDate(e.date))}</h1>${pick}</div>${syncBtn}</div><p class="sub fline">${esc(feedLine())}</p>${e!==all[0]?'<p class="small" style="margin-top:6px">An earlier day. Tap the date to go back to the newest.</p>':''}${table(e.portfolio)}${e.portfolio?'':'<div style="height:14px"></div>'}`+
   e.sections.map(s=>(many?`<p class="label">${esc(s.label)}</p>`:'')+s.items.map(it=>story(it,`${e.brief}:${s.key}`)).join('')).join('')+
   (n.feed==='markets'?'<p class="small" style="margin-top:12px">Not financial advice.</p>':'')};
 const topicOf=key=>EXPLORE?.topics?.find(t=>t.key===key);
@@ -114,7 +114,7 @@ const fresh=v=>Date.now()-new Date(v.published).getTime()<7*864e5;
 const videosFor=key=>{const seen=new Set();return (VIDS.byTopic?.[key]||[]).filter(v=>fresh(v)&&!seen.has(v.channel)&&seen.add(v.channel))};
 const watch=key=>{const v=videosFor(key).slice(0,2);return v.length?`<p class="label">Watch</p>${v.map(video).join('')}`:''};
 const topicPanel=n=>{const t=topicOf(n.topic);
- return `<h1>${esc(n.name)}</h1><p class="sub"><span class="fline">${esc(feedLine())}</span> · ${syncBtn}</p>`+(t?t.items.map(it=>story(it,t.key)).join('')+watch(t.key):`<div class="sec"><p class="small" style="padding:22px 0">No new stories on this topic in the last week.</p></div>`)};
+ return `<div class="dhead"><h1>${esc(n.name)}</h1>${syncBtn}</div><p class="sub fline">${esc(feedLine())}</p>`+(t?t.items.map(it=>story(it,t.key)).join('')+watch(t.key):`<div class="sec"><p class="small" style="padding:22px 0">No new stories on this topic in the last week.</p></div>`)};
 
 /* ---------- nebulas (days 0 = ongoing) ---------- */
 const KNOWN={spirit:{id:'spirit',plan:'spirit',name:'Spiritual',type:'Spiritual',center:'Romans 8',days:30,day:1,time:'04:00'},markets:{id:'markets',feed:'markets',name:'Markets',type:'Brief',center:'',days:0,time:'09:45'},ai:{id:'ai',feed:'ai',name:'AI',type:'Brief',center:'',days:0,time:'22:45'}};

@@ -87,6 +87,8 @@ try:
         check(look.locator("option").count() == 2, "Markets day picker lists the logged days")
         look.select_option("2026-12-16"); pg.wait_for_timeout(300)
         check("December 16" in m.locator("h1").inner_text() and "An earlier day" in m.inner_text(), "picking an earlier day shows that brief")
+        check(m.locator(".dhead .syncb").count() == 1 and m.locator(".dpick select[data-look]").count() == 1, "date is the picker, sync icon sits beside it")
+        check("Newest" not in m.inner_text(), "no 'Newest' label")
         check("$639.83" in m.locator("table").inner_text(), "the earlier day's own ETF prices")
         m.locator("select[data-look]").select_option("2026-12-17"); pg.wait_for_timeout(300)
         pg.locator("#tabs button", has_text="AI").click(); pg.wait_for_timeout(500)

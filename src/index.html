@@ -8,9 +8,11 @@
 @font-face{font-family:"Newsreader";font-style:normal;font-weight:300 450;font-display:swap;src:url(fonts/newsreader-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"Newsreader";font-style:normal;font-weight:451 700;font-display:swap;src:url(fonts/newsreader-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Newsreader";font-style:italic;font-weight:300 700;font-display:swap;src:url(fonts/newsreader-latin-400-italic.woff2) format("woff2")}
-:root{color-scheme:light dark;--paper:light-dark(#faf9f6,#1b1a17);--canvas:light-dark(#e7e3da,#0d0c0a);--ink:light-dark(#1a1a1a,#f2efe8);
---soft:light-dark(#4d4c49,#c4c1b9);--mute:light-dark(#6b6964,#9c9992);--hair:light-dark(#e6e4df,#34322e);--line:light-dark(#cfccc5,#4b4943);--press:light-dark(#f1efea,#25231f);
+:root{color-scheme:light;--paper:#faf9f6;--canvas:#e7e3da;--ink:#1a1a1a;--soft:#4d4c49;--mute:#6b6964;--hair:#e6e4df;--line:#cfccc5;--press:#f1efea;
 --serif:"Newsreader",Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",sans-serif}
+/* dark: when the Mac is dark (unless you chose light), or when you chose dark */
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--paper:#1b1a17;--canvas:#0d0c0a;--ink:#f2efe8;--soft:#c4c1b9;--mute:#9c9992;--hair:#34322e;--line:#4b4943;--press:#25231f}}
+:root[data-theme=dark]{color-scheme:dark;--paper:#1b1a17;--canvas:#0d0c0a;--ink:#f2efe8;--soft:#c4c1b9;--mute:#9c9992;--hair:#34322e;--line:#4b4943;--press:#25231f}
 *{box-sizing:border-box;min-width:0;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{background:var(--canvas);color:var(--ink);font:400 17px/1.55 var(--serif);display:flex;justify-content:center;overflow:hidden}
@@ -139,6 +141,9 @@ input[type=checkbox]:checked{background:var(--ink);border-color:var(--ink)}input
 nav{flex:none;display:flex;border-top:1px solid var(--hair);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;height:58px;display:grid;place-items:center;color:var(--mute)}nav svg{width:25px;height:25px}
 nav [aria-current]{color:var(--ink)}nav [aria-current] svg{stroke-width:2.1}
+#themeBtn .moon{display:block}#themeBtn .sun{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #themeBtn .moon{display:none}:root:not([data-theme=light]) #themeBtn .sun{display:block}}
+:root[data-theme=dark] #themeBtn .moon{display:none}:root[data-theme=dark] #themeBtn .sun{display:block}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:99px;padding:2px}
 .seg button{font:500 14px/1 var(--sans);padding:0 14px;min-height:36px;border-radius:99px;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
@@ -159,7 +164,7 @@ nav [aria-current]{color:var(--ink)}nav [aria-current] svg{stroke-width:2.1}
 </head>
 <body>
 <div class="app">
-<header><div id="tabs" role="navigation" aria-label="Nebulas"></div><span class="mark" hidden>Nebula</span><button class="icon" id="gear" aria-label="Your nebulas and settings"><svg viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.5"/><circle cx="8" cy="16" r="2.5"/></svg></button></header>
+<header><div id="tabs" role="navigation" aria-label="Nebulas"></div><span class="mark" hidden>Nebula</span><button class="icon" id="themeBtn" aria-label="Switch light or dark" title="Light or dark"><svg viewBox="0 0 24 24" class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg><svg viewBox="0 0 24 24" class="moon"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg></button><button class="icon" id="gear" aria-label="Your nebulas and settings"><svg viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.5"/><circle cx="8" cy="16" r="2.5"/></svg></button></header>
 <div id="xbar" hidden><div class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="find" type="text" maxlength="200" aria-label="Search topics and stories" placeholder="Search topics and stories" autocomplete="off"><button id="done" hidden>Done</button><button class="xsync" data-sync aria-label="Sync now"><svg viewBox="0 0 24 24"><path d="M19 8a7.5 7.5 0 0 0-13.3-1.5M5 4v3.5h3.5M5 16a7.5 7.5 0 0 0 13.3 1.5M19 20v-3.5h-3.5"/></svg></button></div><div id="xtabs" role="navigation" aria-label="Explore sections"></div></div>
 <main>
 <div class="view" id="today" tabindex="0" aria-label="Today"></div>
@@ -187,7 +192,7 @@ nav [aria-current]{color:var(--ink)}nav [aria-current] svg{stroke-width:2.1}
 <div class="row"><button class="btn q" id="keyUse">Use this key</button><button class="btn q" id="keyCopy">Copy this Mac’s key</button></div>
 <p class="small">Nebula reads your newest briefs from the Brief Log tab of your Nebula Engine sheet, and backs up your journal, progress and follows to its hidden App Sync tab. The address and key are kept in your Mac’s Keychain.</p>
 </div></div>
-<div class="sec"><div class="opt" style="padding:10px 0"><h2>Appearance</h2><div class="seg" id="theme" role="group" aria-label="Appearance"><button data-t="system">System</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div></div></div>
+<div class="sec"><div class="opt" style="padding:10px 0"><span><h2>Appearance</h2><span class="small" id="themeNow"></span></span><button class="btn q" id="themeAuto">Match my Mac</button></div></div>
 <div class="sec"><button data-pane="notePane" aria-expanded="false"><h2>Notifications</h2></button><div class="in" id="notePane" hidden>
 <label class="opt">Notify me at each refresh time<input type="checkbox" id="notify"></label>
 <p class="small">Shortcut: ⌘⇧N shows or hides Nebula from anywhere. Closing the window keeps Nebula in the menu bar, so notifications still arrive.</p>

@@ -476,11 +476,16 @@ const checkUpdate=async loud=>{if(!desk){if(loud)toast('Updates work in the Mac 
  catch(e){$('#updInfo').textContent='Couldn’t check for updates just now.';if(loud)toast('Couldn’t check for updates')}};
 $('#updCheck').onclick=()=>checkUpdate(true);
 
-/* ---------- appearance: System, Light or Dark ---------- */
+/* ---------- appearance: the sun or moon icon switches; "Match my Mac" goes back to following the Mac ---------- */
+const macDark=matchMedia('(prefers-color-scheme:dark)');
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':macDark.matches};
 const applyTheme=t=>{if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;
- $$('#theme button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===(t||'system'))))};
+ const now=$('#themeNow');if(now)now.textContent=t==='light'||t==='dark'?`Always ${t}`:`Matches your Mac (${macDark.matches?'dark':'light'} now)`;
+ $('#themeBtn').setAttribute('aria-label',isDark()?'Switch to light':'Switch to dark')};
 applyTheme(load('neb.theme','system'));
-$('#theme').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)return;keep('neb.theme',b.dataset.t);applyTheme(b.dataset.t)};
+macDark.addEventListener?.('change',()=>applyTheme(load('neb.theme','system')));
+$('#themeBtn').onclick=()=>{const t=isDark()?'light':'dark';keep('neb.theme',t);applyTheme(t)};
+$('#themeAuto').onclick=()=>{keep('neb.theme','system');applyTheme('system');toast('Matches your Mac')};
 
 /* ---------- start ---------- */
 (async()=>{

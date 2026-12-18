@@ -6,6 +6,16 @@ plain sentence, then New / Changed / Removed / Fixed items. Every item is
 built from this file (`scripts/release_email.py`), so write it for a reader,
 not for a developer.
 
+## 0.1.4 · Patch · Light and dark that actually switch
+The light and dark switch is now an icon at the top, and it works.
+
+### Fixed
+- **Light and dark didn't change anything.** The colors it switches were missing from the app. Example: tap the moon and Nebula turns dark right away, even if your Mac is light.
+
+### Changed
+- **One icon instead of three buttons.** A moon beside Settings switches to dark; in dark it shows a sun to switch back. Settings → Appearance has Match my Mac to follow your Mac again. Example: your Mac is dark at night; tap the sun to read in light.
+- **Works on older macOS.** The colors no longer rely on a newer Safari feature. Example: Nebula looks the same on macOS 12 as on macOS 15.
+
 ## 0.1.3 · Patch · Encrypted backups, a quieter header
 Your journal and progress are now encrypted on your Mac before they reach the sheet, and the header is quieter.
 

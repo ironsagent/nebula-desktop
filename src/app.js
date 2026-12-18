@@ -375,7 +375,7 @@ $('#read').onclick=e=>{const b=e.target.closest('button'),t=reading;if(!b||!t)re
  else if(D.a==='unfollow'){const u=snap();nebs=nebs.filter(n=>n.topic!==t.key);saveNebs();$('#do').innerHTML=bar(t);toast('Unfollowed',()=>{u();$('#do').innerHTML=bar(t)})}
  else if(D.a==='hide'){$('#do').innerHTML=bar(t)+`<div class="panel"><h2>Why?</h2><div class="row"><button class="btn q" data-why="topic">Not my topic</button><button class="btn q" data-why="later">Not now</button></div></div>`}
  else if(D.why){const o=[...nope],os=[...sigs];note(D.why,t);nope=[...nope,{k:t.key,name:t.name,until:D.why==='later'?Date.now()+30*864e5:0}];keep('neb.no3',nope);unread();toast(D.why==='later'?'Hidden for 30 days':'Hidden',()=>{nope=o;sigs=os;keep('neb.no3',nope);keep('neb.sig',sigs);drawSig();drawShelf()})}};
-const drawSig=()=>{const c={};sigs.forEach(x=>{const k=LABEL[x.what]+'|'+x.kind;c[k]=(c[k]||0)+1});const e=Object.entries(c);
+const drawSig=()=>{if(!$('#sig'))return;const c={};sigs.forEach(x=>{const k=LABEL[x.what]+'|'+x.kind;c[k]=(c[k]||0)+1});const e=Object.entries(c);
  $('#sig').innerHTML=(e.length?e.map(([k,v])=>{const[a,b]=k.split('|');return `<div class="sig"><span>${a}</span><span>${b}${v>1?' × '+v:''}</span></div>`}).join('')+'<div class="row"><button class="btn q" id="sigReset">Reset</button></div>':'<p class="small">Nothing yet. Follow, hide or vote on stories and Explore learns.</p>')+'<p class="small" style="margin-top:12px">Journal text is never used, and faith nebulas never change the order. All of this stays on this Mac.</p>'};
 const find=$('#find'),shelf=$('#shelf');
 $('#xtabs').onclick=e=>{const k=e.target.dataset.x;if(k)pickX(k,true)};
@@ -385,8 +385,7 @@ scrub($('#xtabs'),exDeck,i=>{xtab=pages()[i];drawX();slideX(true)});
 let sx;shelf.addEventListener('scroll',()=>{clearTimeout(sx);sx=setTimeout(()=>{if(scrubbing||!$('#explore').classList.contains('pg')||!shelf.clientWidth)return;const k=pages()[Math.round(shelf.scrollLeft/shelf.clientWidth)];if(k&&k!==xtab){xtab=k;drawX()}},90)});
 shelf.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d||!$('#explore').classList.contains('pg'))return;const p=pages(),k=p[p.indexOf(xtab)+d];e.preventDefault();if(k)pickX(k,true)});
 addEventListener('resize',()=>{if($('#explore').classList.contains('pg'))slideX()});
-$('#sigBtn').onclick=()=>{const o=$('#sig').hidden;$('#sig').hidden=!o;$('#sigBtn').setAttribute('aria-expanded',String(o))};
-$('#sig').onclick=e=>{if(e.target.id!=='sigReset')return;const o=[...sigs],ov={...votes};sigs=[];votes={};keep('neb.sig',sigs);keep('neb.votes',votes);drawSig();toast('Reset',()=>{sigs=o;votes=ov;keep('neb.sig',sigs);keep('neb.votes',votes);drawSig()})};
+
 const create=()=>{const q=find.value.trim();if(!q)return;find.value='';if(/#add-/.test(q)){const p=unpack(q.slice(q.indexOf('#')));return p?openMaker(p):toast('That link isn’t a nebula')}openMaker({q})};
 find.oninput=drawShelf;find.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();create()}};
 shelf.onclick=e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;

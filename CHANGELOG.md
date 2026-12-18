@@ -6,11 +6,14 @@ plain sentence, then New / Changed / Removed / Fixed items. Every item is
 built from this file (`scripts/release_email.py`), so write it for a reader,
 not for a developer.
 
-## 0.1.5 · Patch · Light and dark that work, and a way back to today
+## 0.1.6 · Patch · Light and dark that work, and a way back to today
 The light and dark switch is now an icon at the top and it works, and one tap takes you back to the newest brief.
 
 ### New
 - **Back to the newest brief.** When you're on an earlier day, a double-arrow icon appears beside the date; tap it, or double-click the date. Example: you're reading Tuesday, tap the double arrow and you're back on Thursday.
+
+### Removed
+- **"What shapes Explore" in Settings.** Explore still learns from what you follow, hide and vote; it just doesn't explain itself. Example: Settings goes from Your nebulas straight to Connection.
 
 ### Fixed
 - **Light and dark didn't change anything.** The colors it switches were missing from the app. Example: tap the moon and Nebula turns dark right away, even if your Mac is light.

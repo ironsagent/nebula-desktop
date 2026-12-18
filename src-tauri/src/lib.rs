@@ -1,13 +1,15 @@
 //! Nebula for Mac: the native side.
 //!
-//! - The feed key lives in the macOS Keychain and never reaches the page.
-//! - The feed is fetched here (GitHub contents API, read-only key), so the page
-//!   only ever sees the JSON text.
+//! - The sheet connection (web app address + key) lives in the macOS Keychain
+//!   and never reaches the page.
+//! - Calls to the sheet's Nebula script are made here, so the page only ever
+//!   sees the JSON answer.
 //! - Closing the window hides it; Nebula stays in the menu bar so refresh-time
 //!   notifications keep arriving. Cmd+Shift+N shows or hides it from anywhere.
 
 use std::time::Duration;
 
+use serde::{Deserialize, Serialize};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
@@ -15,76 +17,108 @@ use tauri::{
 };
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
-/// Where the engine publishes the feed (nebula-engine, branch `feed`).
-const FEED_REPO: &str = "ironsagent/nebula-engine";
-const FEED_BRANCH: &str = "feed";
-const FEED_FILES: [&str; 2] = ["today.json", "explore.json"];
 const KEYCHAIN_SERVICE: &str = "com.ironsagent.nebula";
-const KEYCHAIN_USER: &str = "feed-key";
+const KEYCHAIN_USER: &str = "sheet-connection";
+const ACTIONS: [&str; 4] = ["briefs", "sync-get", "sync-put", "videos"];
+const MAX_ANSWER: usize = 8 * 1024 * 1024;
+
+#[derive(Serialize, Deserialize)]
+struct Connection {
+    url: String,
+    key: String,
+}
 
 fn entry() -> Result<keyring::Entry, String> {
     keyring::Entry::new(KEYCHAIN_SERVICE, KEYCHAIN_USER).map_err(|e| e.to_string())
 }
 
-fn read_key() -> Option<String> {
-    entry().ok()?.get_password().ok().filter(|k| !k.trim().is_empty())
+fn read_connection() -> Option<Connection> {
+    let text = entry().ok()?.get_password().ok()?;
+    serde_json::from_str(&text).ok()
+}
+
+/// Only an Apps Script web app address: https://script.google.com/macros/s/<id>/exec
+fn url_ok(url: &str) -> bool {
+    url.strip_prefix("https://script.google.com/macros/s/")
+        .and_then(|rest| rest.strip_suffix("/exec"))
+        .is_some_and(|id| {
+            (20..=120).contains(&id.len())
+                && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        })
+}
+
+fn key_ok(key: &str) -> bool {
+    (20..=200).contains(&key.len()) && key.chars().all(|c| c.is_ascii_alphanumeric())
 }
 
 #[tauri::command]
-fn has_feed_key() -> bool {
-    read_key().is_some()
+fn has_connection() -> bool {
+    read_connection().is_some()
 }
 
 #[tauri::command]
-fn set_feed_key(key: String) -> Result<(), String> {
-    let key = key.trim();
-    let looks_right = key.len() >= 20
-        && key.len() <= 300
-        && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
-    if !looks_right {
-        return Err("that doesn't look like a GitHub key".into());
+fn set_connection(url: String, key: String) -> Result<(), String> {
+    let (url, key) = (url.trim().to_string(), key.trim().to_string());
+    if !url_ok(&url) {
+        return Err("bad_url".into());
     }
-    entry()?.set_password(key).map_err(|e| e.to_string())
+    if !key_ok(&key) {
+        return Err("that doesn't look like the script's key".into());
+    }
+    let text = serde_json::to_string(&Connection { url, key }).map_err(|e| e.to_string())?;
+    entry()?.set_password(&text).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-fn clear_feed_key() -> Result<(), String> {
+fn clear_connection() -> Result<(), String> {
     match entry()?.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
         Err(e) => Err(e.to_string()),
     }
 }
 
-/// One feed file as text. Errors are short words the page can show:
-/// "no_key", "key_refused", "not_published", "offline", or an HTTP status.
+/// One call to the sheet's Nebula script. Returns its JSON answer as text.
+/// Errors are short words the page can show: "not_connected", "offline", or an HTTP status.
 #[tauri::command]
-async fn fetch_feed(name: String) -> Result<String, String> {
-    if !FEED_FILES.contains(&name.as_str()) {
-        return Err("unknown feed file".into());
+async fn nebula_call(action: String, payload: serde_json::Value) -> Result<String, String> {
+    if !ACTIONS.contains(&action.as_str()) {
+        return Err("unknown action".into());
     }
-    let key = read_key().ok_or("no_key")?;
-    let url = format!(
-        "https://api.github.com/repos/{FEED_REPO}/contents/feed/{name}?ref={FEED_BRANCH}"
-    );
+    let con = read_connection().ok_or("not_connected")?;
+    let mut body = match payload {
+        serde_json::Value::Object(m) => m,
+        serde_json::Value::Null => serde_json::Map::new(),
+        _ => return Err("bad payload".into()),
+    };
+    body.insert("key".into(), con.key.into());
+    body.insert("action".into(), action.into());
     let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(20))
+        .timeout(Duration::from_secs(60))
         .user_agent("nebula-desktop")
         .build()
         .map_err(|e| e.to_string())?;
+    // Apps Script answers a POST with a redirect to the result; reqwest follows it.
     let res = client
-        .get(url)
-        .bearer_auth(key)
-        .header("Accept", "application/vnd.github.raw+json")
-        .header("X-GitHub-Api-Version", "2022-11-28")
+        .post(&con.url)
+        .header("Content-Type", "application/json")
+        .body(serde_json::Value::Object(body).to_string())
         .send()
         .await
         .map_err(|_| "offline".to_string())?;
-    match res.status().as_u16() {
-        200 => res.text().await.map_err(|_| "offline".to_string()),
-        401 | 403 => Err("key_refused".into()),
-        404 => Err("not_published".into()),
-        s => Err(format!("HTTP {s}")),
+    let status = res.status().as_u16();
+    if status != 200 {
+        return Err(format!("HTTP {status}"));
     }
+    let bytes = res.bytes().await.map_err(|_| "offline".to_string())?;
+    if bytes.len() > MAX_ANSWER {
+        return Err("answer too big".into());
+    }
+    let text = String::from_utf8_lossy(&bytes).into_owned();
+    if !text.trim_start().starts_with('{') {
+        // A login or error page instead of JSON: the deployment isn't open to the app.
+        return Err("denied".into());
+    }
+    Ok(text)
 }
 
 /// Saves an export to ~/Downloads (or the home folder) and returns the path.
@@ -139,15 +173,15 @@ pub fn run() {
                 .build(),
         )
         .invoke_handler(tauri::generate_handler![
-            has_feed_key,
-            set_feed_key,
-            clear_feed_key,
-            fetch_feed,
+            has_connection,
+            set_connection,
+            clear_connection,
+            nebula_call,
             save_export
         ])
         .setup(move |app| {
             let show = MenuItem::with_id(app, "show", "Show Nebula", true, Some("CmdOrCtrl+Shift+N"))?;
-            let refresh = MenuItem::with_id(app, "refresh", "Refresh briefs", true, None::<&str>)?;
+            let refresh = MenuItem::with_id(app, "refresh", "Sync now", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit Nebula", true, Some("CmdOrCtrl+Q"))?;
             let menu = Menu::with_items(app, &[&show, &refresh, &quit])?;
             let icon = tauri::image::Image::from_bytes(include_bytes!("../icons/tray.png"))?;
@@ -197,4 +231,25 @@ pub fn run() {
             }
             let _ = (app, event);
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_apps_script_addresses() {
+        assert!(url_ok("https://script.google.com/macros/s/AKfycbx1234567890abcdefghij_KLMNOP-qrs/exec"));
+        assert!(!url_ok("https://script.google.com/macros/s/AKfycbx1234567890abcdefghij/dev"));
+        assert!(!url_ok("http://script.google.com/macros/s/AKfycbx1234567890abcdefghij/exec"));
+        assert!(!url_ok("https://evil.example/macros/s/AKfycbx1234567890abcdefghij/exec"));
+        assert!(!url_ok("https://script.google.com/macros/s/a/b/exec"));
+    }
+
+    #[test]
+    fn keys_are_plain() {
+        assert!(key_ok(&"a1".repeat(32)));
+        assert!(!key_ok("short"));
+        assert!(!key_ok(&format!("{} x", "a".repeat(30))));
+    }
 }

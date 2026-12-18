@@ -21,7 +21,7 @@ jobs:
           python-version: "3.12"
       - name: Install a headless browser
         run: pip install playwright==1.* && python -m playwright install --with-deps chromium
-      - name: Click-through QA (37 checks)
+      - name: Click-through QA
         run: python tests/qa_app.py
       - uses: actions/upload-artifact@v4
         if: always()

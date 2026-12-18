@@ -6,4 +6,5 @@ const edit = (f, fn) => writeFileSync(f, fn(readFileSync(f, "utf8")));
 edit("package.json", s => s.replace(/"version": "[^"]+"/, `"version": "${v}"`));
 edit("src-tauri/tauri.conf.json", s => s.replace(/"version": "[^"]+"/, `"version": "${v}"`));
 edit("src-tauri/Cargo.toml", s => s.replace(/^version = "[^"]+"/m, `version = "${v}"`));
+edit("src-tauri/Cargo.lock", s => s.replace(/(name = "nebula"\nversion = )"[^"]+"/, `$1"${v}"`));
 console.log(`version ${v}: commit and push to main; the Release workflow builds and publishes it`);

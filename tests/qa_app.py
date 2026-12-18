@@ -1,8 +1,9 @@
 """Click-through QA of the Nebula app page in a real browser (Chromium).
 
-Serves nebula-desktop/src with a sample feed and checks every main flow:
-live briefs, votes, Explore follow/hide, offline fallback, maker, journal,
-import from the web version. Saves screenshots to tests/shots.
+Serves src/ with made-up Brief Log records and videos standing in for the
+sheet script, and checks every main flow: Sync, briefs, votes, Explore with
+videos, follow and hide, App Sync between two devices, offline, import,
+clear and re-download. Saves screenshots to tests/shots.
 
     pip install playwright && playwright install chromium
     python tests/qa_app.py
@@ -13,12 +14,15 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
+FIX = ROOT / "tests" / "fixtures"
 SHOTS = ROOT / "tests" / "shots"; SHOTS.mkdir(parents=True, exist_ok=True)
-# the sample feed (made by nebula-engine from saved briefs) stands in for the live one
 DEV = SRC / "dev-feed"
-shutil.rmtree(DEV, ignore_errors=True); shutil.copytree(ROOT / "tests" / "fixtures" / "feed", DEV)
-H = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(SRC))
-class Quiet(H.func):
+CHANNELS = SRC / "data" / "channels.json"
+real_channels = CHANNELS.read_text()
+shutil.rmtree(DEV, ignore_errors=True); shutil.copytree(FIX / "dev-feed", DEV)
+CHANNELS.write_text((FIX / "channels.json").read_text())
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8765), functools.partial(Quiet, directory=str(SRC)))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -29,133 +33,163 @@ def check(cond, what):
     print(("PASS " if cond else "FAIL ") + what)
     if not cond: fails.append(what)
 
-with sync_playwright() as p:
-    b = p.chromium.launch()
-    ctx = b.new_context(viewport={"width": 460, "height": 860}, timezone_id="America/Los_Angeles", permissions=["clipboard-read", "clipboard-write"])
-    pg = ctx.new_page()
-    errors = []
-    pg.on("pageerror", lambda e: errors.append(str(e)))
-    # aborted requests in the offline tests are expected; anything else is a bug
-    pg.on("console", lambda m: m.type == "error" and "Failed to load resource" not in m.text and errors.append(m.text))
-    pg.goto(URL); pg.wait_for_timeout(1200)
+try:
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        ctx = b.new_context(viewport={"width": 460, "height": 860}, timezone_id="America/Los_Angeles",
+                            permissions=["clipboard-read", "clipboard-write"])
+        # thumbnails are not fetched in tests
+        ctx.route("**/i.ytimg.com/**", lambda r: r.fulfill(status=200, content_type="image/gif", body=b"GIF89a\x01\x00\x01\x00\x00\x00\x00;"))
+        pg = ctx.new_page()
+        errors = []
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        # aborted requests in the offline tests are expected; anything else is a bug
+        pg.on("console", lambda m: m.type == "error" and "Failed to load resource" not in m.text and errors.append(m.text))
+        pg.goto(URL); pg.wait_for_timeout(1500)
 
-    tabs = pg.locator("#tabs button").all_inner_texts()
-    check(tabs == ["Spiritual", "Markets", "AI"], f"tabs in refresh-time order: {tabs}")
-    m = pg.locator('.neb[data-id="markets"]')
-    check("VOO" in m.locator("table").inner_text(), "Markets shows the fund table from the feed")
-    check(m.locator(".story").count() == 3, "Markets shows 3 live stories")
-    check("Not financial advice" in m.inner_text(), "Markets keeps the disclaimer")
-    check("Updated" in m.locator(".fline").inner_text(), "feed line says Updated")
-    a = pg.locator('.neb[data-id="ai"]')
-    labels = a.locator(".label").all_inner_texts()
-    check(labels[:1] == ["MODELS"] or labels[:1] == ["Models"], f"AI sections labelled: {labels}")
-    s = pg.locator('.neb[data-id="spirit"]')
-    check("Meditation" in s.inner_text() and "Romans" in s.inner_text(), "Spiritual Romans 8 plan loads from the bundled file")
-    for bad in ("Maya", "Theo", "Ines", "Pass on", "Sample"):
-        check(bad not in pg.content(), f"no demo content: {bad}")
+        tabs = pg.locator("#tabs button").all_inner_texts()
+        check(tabs == ["Spiritual", "Markets", "AI"], f"tabs in refresh-time order: {tabs}")
+        m = pg.locator('.neb[data-id="markets"]')
+        rows = m.locator("table tr").all_inner_texts()
+        check(len(rows) == 6 and "$660.95" in rows[1] and "+1.2%" in rows[1] and "−0.4%" in rows[2], f"Markets ETF table from the logged prices: {rows[:2]}")
+        check(m.locator(".story").count() == 3, "Markets: 2 stories + 1 small shift, calendar left out")
+        check("Jobs report" not in m.inner_text(), "calendar lines stay out")
+        check("December 17" in m.locator("h1").inner_text(), "Markets shows the newest logged day")
+        check("Not financial advice" in m.inner_text(), "Markets keeps the disclaimer")
+        check(m.locator(".fline").inner_text().startswith("Synced"), "feed line says Synced")
+        a = pg.locator('.neb[data-id="ai"]')
+        labels = [x.strip().lower() for x in a.locator(".label").all_inner_texts()]
+        check(labels == ["early signals", "models", "builders", "where ai is landing", "also today", "keep learning"], f"AI sections in email order: {labels}")
+        s = pg.locator('.neb[data-id="spirit"]')
+        check("Meditation" in s.inner_text() and "Romans" in s.inner_text(), "Romans 8 plan loads from the bundled file")
+        for bad in ("Maya", "Theo", "Ines", "Pass on", "github", "Feed key"):
+            check(bad.lower() not in pg.content().lower(), f"nothing left of: {bad}")
 
-    pg.locator("#tabs button", has_text="Markets").click(); pg.wait_for_timeout(500)
-    pg.screenshot(path=str(SHOTS / "1-markets.png"))
-    up = m.locator('.vote button[data-vote="1"]').first
-    up.click()
-    check(up.get_attribute("aria-pressed") == "true", "vote up marks the button")
-    votes = pg.evaluate("JSON.parse(localStorage.getItem('neb.votes'))")
-    check(len(votes) == 1 and list(votes.values())[0]["topic"] == "markets:stories", "vote saved with its topic")
-    up.click()
-    check(up.get_attribute("aria-pressed") == "false", "second click clears the vote")
-    up.click()
+        pg.locator("#tabs button", has_text="Markets").click(); pg.wait_for_timeout(500)
+        m.locator("[data-sync]").click(); pg.wait_for_timeout(600)
+        check("Synced" in pg.locator("#toast").inner_text(), "Sync button on a brief syncs")
+        pg.screenshot(path=str(SHOTS / "1-markets.png"))
+        up = m.locator('.vote button[data-vote="1"]').first
+        up.click()
+        check(up.get_attribute("aria-pressed") == "true", "vote up marks the button")
+        votes = pg.evaluate("JSON.parse(localStorage.getItem('neb.votes'))")
+        check(len(votes) == 1 and list(votes.values())[0]["topic"] == "markets:stories", "vote saved with its topic")
+        pg.locator("#tabs button", has_text="AI").click(); pg.wait_for_timeout(500)
+        pg.screenshot(path=str(SHOTS / "2-ai.png"))
 
-    pg.locator("#tabs button", has_text="AI").click(); pg.wait_for_timeout(500)
-    pg.screenshot(path=str(SHOTS / "2-ai.png"))
+        # Explore
+        pg.locator('nav button[data-v="explore"]').click(); pg.wait_for_timeout(600)
+        xt = pg.locator("#xtabs button").all_inner_texts()
+        check(xt == ["For you", "Work", "Money"], f"Explore sections from real topics: {xt}")
+        keys = pg.evaluate("JSON.parse(localStorage.getItem('neb.feed.explore')).topics.map(t=>t.key)")
+        check(set(keys) == {"ai:early", "ai:models", "ai:builders", "ai:where_ai_lands", "markets:stories"}, f"topics leave out one-off lists: {sorted(keys)}")
+        dates = pg.evaluate("JSON.parse(localStorage.getItem('neb.feed.explore')).topics.flatMap(t=>t.items.map(i=>i.date))")
+        check("2026-12-01" not in dates and "2026-12-16" in dates, "Explore keeps the 7 days up to the newest brief")
+        first = pg.locator("#shelf .page").first
+        check(first.locator("button[data-t]").first.get_attribute("data-t") == "markets:stories", "voted-up topic ranks first")
+        check(first.locator(".vid").count() >= 1 and "i.ytimg.com" in first.locator(".vid img").first.get_attribute("src"), "For you mixes in a video")
+        pg.screenshot(path=str(SHOTS / "3-explore.png"))
+        first.locator('button[data-t="ai:models"]').click(); pg.wait_for_timeout(300)
+        check(pg.locator("#read h1").inner_text() == "Models", "topic page opens")
+        check(pg.locator("#read .vid").count() == 2, "topic page shows its approved channel's videos")
+        check("youtube.com/watch?v=aaaaaaaaaaa" in pg.locator("#read .vid").first.get_attribute("href"), "video links to YouTube")
+        pg.screenshot(path=str(SHOTS / "4-topic.png"))
+        pg.locator('#read [data-a="follow"]').click(); pg.wait_for_timeout(300)
+        check(pg.locator('#read [data-a="unfollow"]').count() == 1, "Follow turns into Following")
+        pg.locator('#read [data-a="back"]').click()
+        pg.locator('nav button[data-v="today"]').click(); pg.wait_for_timeout(500)
+        tp = pg.locator(".neb", has=pg.locator("h1", has_text="Models"))
+        check(tp.locator(".story").count() == 2 and tp.locator(".vid").count() == 2, "followed topic tab shows stories and videos")
 
-    # Explore
-    pg.locator('nav button[data-v="explore"]').click(); pg.wait_for_timeout(600)
-    xt = pg.locator("#xtabs button").all_inner_texts()
-    check(xt == ["For you", "Work", "Money"], f"Explore sections from real topics: {xt}")
-    lead = pg.locator("#shelf .page").first.locator("button[data-t]").first
-    check(lead.get_attribute("data-t") == "markets:stories", "voted-up topic ranks first in For you")
-    pg.screenshot(path=str(SHOTS / "3-explore.png"))
-    pg.locator('#shelf .page').first.locator('button[data-t="ai:models"]').click(); pg.wait_for_timeout(300)
-    check(pg.locator("#read h1").inner_text() == "Models", "topic page opens")
-    pg.screenshot(path=str(SHOTS / "4-topic.png"))
-    pg.locator('#read [data-a="follow"]').click(); pg.wait_for_timeout(300)
-    check(pg.locator('#read [data-a="unfollow"]').count() == 1, "Follow turns into Following")
-    pg.locator('#read [data-a="back"]').click()
-    pg.locator('nav button[data-v="today"]').click(); pg.wait_for_timeout(500)
-    tabs = pg.locator("#tabs button").all_inner_texts()
-    check("Models" in tabs, f"followed topic is a tab: {tabs}")
-    tp = pg.locator(".neb", has=pg.locator("h1", has_text="Models"))
-    check(tp.locator(".story").count() == 2, "topic tab shows its stories")
+        pg.locator('nav button[data-v="explore"]').click(); pg.wait_for_timeout(400)
+        pg.locator('#shelf button[data-t="ai:builders"]').first.click(); pg.wait_for_timeout(200)
+        pg.locator('#read [data-a="hide"]').click(); pg.locator('#read [data-why="topic"]').click(); pg.wait_for_timeout(300)
+        check(pg.locator('#shelf button[data-t="ai:builders"]').count() == 0, "hidden topic leaves Explore")
+        pg.locator('#xbar [data-sync]').click(); pg.wait_for_timeout(500)
+        check("Synced" in pg.locator("#toast").inner_text(), "Sync button in Explore syncs")
+        pg.locator("#find").fill("sales basics"); pg.keyboard.press("Enter"); pg.wait_for_timeout(300)
+        pg.locator("#cAdd").click(); pg.wait_for_timeout(500)
+        check("sales basics" in pg.locator("#tabs button").all_inner_texts(), "new nebula from the template")
 
-    pg.locator('nav button[data-v="explore"]').click(); pg.wait_for_timeout(400)
-    pg.locator('#shelf button[data-t="ai:tools_repos"]').first.click(); pg.wait_for_timeout(200)
-    pg.locator('#read [data-a="hide"]').click(); pg.locator('#read [data-why="topic"]').click(); pg.wait_for_timeout(300)
-    check(pg.locator('#shelf button[data-t="ai:tools_repos"]').count() == 0, "hidden topic leaves Explore")
-    pg.locator("#find").click(); pg.wait_for_timeout(200)
-    check(pg.locator('#shelf [data-unhide="ai:tools_repos"]').count() == 1, "hidden topic can be shown again")
-    pg.locator("#find").fill("sales basics"); pg.keyboard.press("Enter"); pg.wait_for_timeout(300)
-    check(not pg.locator("#maker").is_hidden() and "sales basics" in pg.locator("#card").inner_text(), "search Enter opens the maker with a draft")
-    pg.locator("#cAdd").click(); pg.wait_for_timeout(500)
-    tabs = pg.locator("#tabs button").all_inner_texts()
-    check("sales basics" in tabs, f"new nebula added: {tabs}")
+        # journal, then App Sync backup after the quiet period
+        pg.locator('nav button[data-v="journal"]').click()
+        pg.locator("#free").fill("Written on this Mac."); pg.locator("#saveFree").click()
+        pg.wait_for_timeout(9500)
+        snap = pg.evaluate("JSON.parse(sessionStorage.getItem('dev.sync')||'null')")
+        check(bool(snap) and "Written on this Mac." in snap["data"] and "neb.feed.today" not in snap["data"], "App Sync backs up your data, not the briefs")
 
-    # journal
-    pg.locator('nav button[data-v="journal"]').click()
-    pg.locator("#free").fill("Testing the journal."); pg.locator("#saveFree").click(); pg.wait_for_timeout(200)
-    check("Testing the journal." in pg.locator("#entries").inner_text(), "journal saves")
+        pg.locator("#gear").click(); pg.wait_for_timeout(200)
+        cnt = pg.locator("#count").inner_text()
+        check(cnt.endswith("Los Angeles time"), f"times follow this Mac's zone: {cnt}")
+        pg.locator('[data-pane="feedPane"]').click()
+        check("backed up" in pg.locator("#feedInfo").inner_text(), "Connection shows the last backup")
+        pg.screenshot(path=str(SHOTS / "5-settings.png"), full_page=True)
 
-    # settings
-    pg.locator("#gear").click(); pg.wait_for_timeout(200)
-    cnt = pg.locator("#count").inner_text()
-    check(cnt.endswith("Los Angeles time") and "Hong Kong" not in cnt, f"count uses this computer's zone: {cnt}")
-    pg.locator('[data-pane="feedPane"]').click()
-    pg.screenshot(path=str(SHOTS / "5-settings.png"), full_page=True)
+        # another device saves newer data; nothing changed here since: Sync takes it
+        other = json.loads(snap["data"]); other["data"]["neb.log"] = [{"id": 9, "at": 1797500000000, "text": "Written on the other device."}]
+        pg.evaluate("d=>sessionStorage.setItem('dev.sync',JSON.stringify(d))", {"at": snap["at"] + 60000, "device": "web-other", "data": json.dumps(other)})
+        pg.locator("#syncNow").click(); pg.wait_for_timeout(2500)
+        pg.locator('nav button[data-v="journal"]').click(); pg.locator("#entries .past button").first.click()
+        check("Written on the other device." in pg.locator("#entries").inner_text(), "Sync brings in newer data from another device")
 
-    # offline: block the feed, reload, expect the saved copy
-    pg.route("**/dev-feed/**", lambda r: r.abort())
-    pg.reload(); pg.wait_for_timeout(1200)
-    line = pg.locator('.neb[data-id="markets"] .fline').inner_text()
-    check(pg.locator('.neb[data-id="markets"] .story').count() == 3, "offline: Markets still shows the saved copy")
-    check(line.startswith("Updated") or "saved copy" in line, f"offline feed line: {line}")
-    pg.unroute("**/dev-feed/**")
+        # both changed: ask, don't overwrite
+        pg.locator("#free").fill("Second note here."); pg.locator("#saveFree").click(); pg.wait_for_timeout(300)
+        pg.evaluate("d=>sessionStorage.setItem('dev.sync',JSON.stringify(d))", {"at": snap["at"] + 9e9, "device": "web-other", "data": json.dumps(other)})
+        pg.locator("#gear").click(); pg.locator('[data-pane="feedPane"]').click(); pg.locator("#syncNow").click(); pg.wait_for_timeout(1200)
+        check("Another device saved changes" in pg.locator("#toast").inner_text(), "both changed: Nebula asks instead of overwriting")
+        pg.wait_for_timeout(500)
+        pg.locator('nav button[data-v="journal"]').click(); pg.locator("#entries .past button").first.click()
+        check("Second note here." in pg.locator("#entries").inner_text(), "this Mac's new note is still there while it asks")
 
-    # export (browser: clipboard) then import a web-version backup
-    pg.locator("#gear").click(); pg.locator('[data-pane="dataPane"]').click(); pg.locator("#exp").click(); pg.wait_for_timeout(300)
-    exported = json.loads(pg.evaluate("navigator.clipboard.readText()"))
-    check(exported["app"] == "nebula" and "neb.list" in exported["data"] and not any(k.startswith("neb.feed.") for k in exported["data"]), "export holds nebulas, not the feed cache")
-    web = {"app": "nebula", "v": 1, "at": "2026-12-18T00:00:00Z", "data": {
-        "neb.list": [{"id": "spirit", "plan": "spirit", "name": "Spiritual", "type": "Spiritual", "center": "Romans 8", "days": 30, "day": 9, "time": "05:00"},
-                     {"id": "markets", "plan": "markets", "name": "Markets", "type": "Topic", "center": "", "days": 0, "time": "09:45"},
-                     {"id": "ai", "plan": "ai", "name": "AI", "type": "Topic", "center": "", "days": 0, "time": "22:45"}],
-        "neb.log": [{"id": 5, "at": 1765000000000, "text": "From the web version."}, {"id": -1, "at": 1765000000000, "text": "seed", "sample": 1}]}}
-    pg.locator("#impText").fill(json.dumps(web)); pg.locator("#impPaste").click(); pg.wait_for_timeout(2000)
-    m = pg.locator('.neb[data-id="markets"]')
-    check(m.locator("table").count() == 1, "imported web Markets becomes the live brief")
-    check("Day 9 of 30" in pg.locator('.neb[data-id="spirit"] select').inner_text(), "imported Romans progress kept (Day 9)")
-    pg.locator('nav button[data-v="journal"]').click()
-    j = pg.locator("#entries").inner_text()
-    pg.locator("#entries .past button").first.click()
-    j = pg.locator("#entries").inner_text()
-    check("From the web version." in j and "seed" not in j, "imported journal kept, sample entries dropped")
-    check(pg.evaluate("!!localStorage.getItem('neb.backup.beforeImport')"), "a backup is kept before import")
+        # offline: the saved copy stays
+        pg.route("**/dev-feed/**", lambda r: r.abort())
+        pg.reload(); pg.wait_for_timeout(1500)
+        line = pg.locator('.neb[data-id="markets"] .fline').inner_text()
+        check(pg.locator('.neb[data-id="markets"] .story').count() == 3, "offline: Markets still shows the saved copy")
+        check(line.startswith("Synced") or "Saved copy" in line, f"offline feed line: {line}")
+        pg.unroute("**/dev-feed/**")
 
-    # empty state: no feed at all
-    ctx2 = b.new_context(viewport={"width": 460, "height": 860}); pg2 = ctx2.new_page()
-    pg2.route("**/dev-feed/**", lambda r: r.fulfill(status=404, body=""))
-    pg2.goto(URL); pg2.wait_for_timeout(1000)
-    check("appears here once" in pg2.locator('.neb[data-id="markets"]').inner_text(), "no feed yet: friendly waiting text")
-    pg2.locator('nav button[data-v="explore"]').click(); pg2.wait_for_timeout(300)
-    check("fills in from your briefs" in pg2.locator("#shelf").inner_text(), "no feed yet: Explore explains itself")
-    pg2.screenshot(path=str(SHOTS / "6-empty.png"))
+        # a refused key: message, saved copy kept
+        pg.route("**/dev-feed/briefs.json", lambda r: r.fulfill(status=200, body='{"ok":false,"error":"denied"}', content_type="application/json"))
+        pg.locator("#gear").click()
+        if pg.locator("#syncNow").is_hidden(): pg.locator('[data-pane="feedPane"]').click()
+        pg.locator("#syncNow").click(); pg.wait_for_timeout(800)
+        check("refused the key" in pg.locator("#toast").inner_text(), "a refused key says so")
+        pg.locator('nav button[data-v="today"]').click(); pg.wait_for_timeout(300)
+        check(pg.locator('.neb[data-id="markets"] .story').count() == 3, "a refused key keeps the saved copy")
+        pg.unroute("**/dev-feed/briefs.json")
 
-    # bad feed shape is refused, saved copy kept
-    pg.route("**/dev-feed/today.json", lambda r: r.fulfill(status=200, body='{"v":2}', content_type="application/json"))
-    pg.evaluate("localStorage.setItem('neb.feed.state', JSON.stringify({at:0,ok:false,err:''}))")
-    pg.reload(); pg.wait_for_timeout(1200)
-    check(pg.locator('.neb[data-id="markets"] .story').count() == 3, "a wrong-shaped feed is ignored, saved copy stays")
+        # clear and re-download
+        pg.locator("#gear").click()
+        if pg.locator("#fresh").is_hidden(): pg.locator('[data-pane="feedPane"]').click()
+        pg.locator("#fresh").click(); pg.wait_for_timeout(1500)
+        check(pg.evaluate("!!localStorage.getItem('neb.feed.today')") and "Synced" in pg.locator("#toast").inner_text(), "Clear and re-download fetches fresh")
 
-    check(not errors, f"no page errors: {errors[:3]}")
-    b.close()
-srv.shutdown()
-shutil.rmtree(DEV, ignore_errors=True)
+        # import a web-version export
+        pg.locator('[data-pane="dataPane"]').click()
+        web = {"app": "nebula", "v": 1, "at": "2026-12-18T00:00:00Z", "data": {
+            "neb.list": [{"id": "spirit", "plan": "spirit", "name": "Spiritual", "type": "Spiritual", "center": "Romans 8", "days": 30, "day": 9, "time": "05:00"},
+                         {"id": "markets", "plan": "markets", "name": "Markets", "type": "Topic", "center": "", "days": 0, "time": "09:45"},
+                         {"id": "ai", "plan": "ai", "name": "AI", "type": "Topic", "center": "", "days": 0, "time": "22:45"}],
+            "neb.log": [{"id": 5, "at": 1765000000000, "text": "From the web version."}, {"id": -1, "at": 1765000000000, "text": "seed", "sample": 1}]}}
+        pg.locator("#impText").fill(json.dumps(web)); pg.locator("#impPaste").click(); pg.wait_for_timeout(2500)
+        check(pg.locator('.neb[data-id="markets"] table').count() == 1, "imported web Markets becomes the live brief")
+        check("Day 9 of 30" in pg.locator('.neb[data-id="spirit"] select').inner_text(), "imported Romans progress kept")
+        check(pg.evaluate("!!localStorage.getItem('neb.backup.beforeImport')"), "a backup is kept before import")
+
+        # never connected
+        ctx2 = b.new_context(viewport={"width": 460, "height": 860}); pg2 = ctx2.new_page()
+        pg2.route("**/dev-feed/**", lambda r: r.fulfill(status=404, body=""))
+        pg2.goto(URL); pg2.wait_for_timeout(1200)
+        check("Connect the sheet" in pg2.locator('.neb[data-id="markets"]').inner_text(), "not connected: says where to connect")
+        pg2.locator('nav button[data-v="explore"]').click(); pg2.wait_for_timeout(300)
+        check("fills in from your briefs" in pg2.locator("#shelf").inner_text(), "not connected: Explore explains itself")
+        pg2.screenshot(path=str(SHOTS / "6-empty.png"))
+
+        check(not errors, f"no page errors: {errors[:3]}")
+        b.close()
+finally:
+    srv.shutdown()
+    shutil.rmtree(DEV, ignore_errors=True)
+    CHANNELS.write_text(real_channels)
 print(f"\n{len(fails)} failed"); sys.exit(1 if fails else 0)

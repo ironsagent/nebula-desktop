@@ -1,0 +1,17 @@
+[
+ {
+  "handle": "@samplechannel",
+  "name": "Sample Channel",
+  "topic": "ai:models"
+ },
+ {
+  "handle": "@marketsample",
+  "name": "Markets Sample",
+  "topic": "markets:stories"
+ },
+ {
+  "handle": "@brokenhandle",
+  "name": "Broken",
+  "topic": "ai:builders"
+ }
+]

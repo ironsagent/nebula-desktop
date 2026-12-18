@@ -1,6 +1,6 @@
 {
   "name": "nebula-desktop",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Nebula daily briefs for Mac",
   "scripts": {
     "tauri": "tauri",

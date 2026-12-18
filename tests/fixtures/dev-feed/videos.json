@@ -1,0 +1,37 @@
+{
+ "ok": true,
+ "channels": [
+  {
+   "handle": "samplechannel",
+   "channel": "Sample Channel",
+   "videos": [
+    {
+     "id": "aaaaaaaaaaa",
+     "title": "How small models are trained",
+     "published": "2026-12-16T12:00:00+00:00"
+    },
+    {
+     "id": "bbbbbbbbbbb",
+     "title": "Reading a benchmark honestly",
+     "published": "2026-12-12T12:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "handle": "marketsample",
+   "channel": "Markets Sample",
+   "videos": [
+    {
+     "id": "ccccccccccc",
+     "title": "What an ETF holds",
+     "published": "2026-12-15T12:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "handle": "brokenhandle",
+   "videos": [],
+   "error": "not_found"
+  }
+ ]
+}

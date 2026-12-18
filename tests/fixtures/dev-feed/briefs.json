@@ -1,0 +1,531 @@
+{
+ "ok": true,
+ "records": [
+  {
+   "v": 1,
+   "brief": "ai",
+   "edition": "daily",
+   "date": "2026-12-17",
+   "items": [
+    {
+     "id": "2026-12-17-ai-1",
+     "kind": "early",
+     "section": "early",
+     "headline": "An open benchmark for agent memory arrives (17)",
+     "summary": "Sample story 1a about agents that remember across sessions, with the authors' own scores.",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/2026-12-17/0",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ],
+     "topics": [
+      "sample"
+     ]
+    },
+    {
+     "id": "2026-12-17-ai-2",
+     "kind": "story",
+     "section": "models",
+     "headline": "A small open model matches a larger one on coding (17)",
+     "summary": "Sample story 1b. The lab's own results; outside tests have not appeared yet.",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/2026-12-17/1",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ],
+     "topics": [
+      "sample"
+     ]
+    },
+    {
+     "id": "2026-12-17-ai-3",
+     "kind": "story",
+     "section": "builders",
+     "headline": "A two-person startup ships a tool for audit trails (17)",
+     "summary": "Sample story 1c about a bootstrapped company and what it sells.",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/2026-12-17/2",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ],
+     "topics": [
+      "sample"
+     ]
+    },
+    {
+     "id": "2026-12-17-ai-4",
+     "kind": "story",
+     "section": "where_ai_lands",
+     "headline": "A logistics firm puts an agent on its dispatch desk (17)",
+     "summary": "Sample story 1d about AI landing in operations work.",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/2026-12-17/3",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ],
+     "topics": [
+      "sample"
+     ]
+    },
+    {
+     "id": "2026-12-17-ai-5",
+     "kind": "also_today",
+     "section": "also_today",
+     "headline": "A chip maker opens a new plant (17)",
+     "summary": "Sample one-liner 1e.",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/2026-12-17/4",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ],
+     "topics": [
+      "sample"
+     ]
+    },
+    {
+     "id": "2026-12-17-ai-6",
+     "kind": "learning",
+     "section": "keep_learning",
+     "headline": "What a confounder is",
+     "summary": "Sample lesson 1f.",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/2026-12-17/5",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ],
+     "topics": [
+      "sample"
+     ]
+    }
+   ]
+  },
+  {
+   "v": 1,
+   "brief": "markets",
+   "edition": "daily",
+   "date": "2026-12-17",
+   "prices": {
+    "VOO": 660.95,
+    "SCHD": 30.5,
+    "QQQM": 250.25,
+    "VIG": 220.1,
+    "VXUS": 70.0
+   },
+   "day_change_pct": {
+    "VOO": 1.2,
+    "SCHD": -0.4,
+    "QQQM": 2.0,
+    "VIG": 0.0,
+    "VXUS": -1.1
+   },
+   "week_change_pct": {
+    "VOO": 2.2,
+    "SCHD": -1.9,
+    "QQQM": 5.5,
+    "VIG": 1.0,
+    "VXUS": 0.3
+   },
+   "items": [
+    {
+     "id": "2026-12-17-markets-1",
+     "kind": "story",
+     "section": "today",
+     "headline": "Stocks rise as rates ease (17)",
+     "summary": "Sample market story.",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/m1",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ]
+    },
+    {
+     "id": "2026-12-17-markets-2",
+     "kind": "story",
+     "section": "today",
+     "headline": "The dollar slips against the yen (17)",
+     "summary": "Sample market story two.",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/m2",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ]
+    },
+    {
+     "id": "2026-12-17-markets-3",
+     "kind": "small_shift",
+     "section": "small_shifts",
+     "headline": "Copper climbs",
+     "summary": "Sample shift.",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/m3",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ]
+    },
+    {
+     "id": "2026-12-17-markets-4",
+     "kind": "calendar",
+     "section": "tomorrow",
+     "headline": "",
+     "summary": "8:30 a.m. Jobs report",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/cal",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "v": 1,
+   "brief": "ai",
+   "edition": "daily",
+   "date": "2026-12-16",
+   "items": [
+    {
+     "id": "2026-12-16-ai-1",
+     "kind": "early",
+     "section": "early",
+     "headline": "An open benchmark for agent memory arrives (16)",
+     "summary": "Sample story 2a about agents that remember across sessions, with the authors' own scores.",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/2026-12-16/0",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ],
+     "topics": [
+      "sample"
+     ]
+    },
+    {
+     "id": "2026-12-16-ai-2",
+     "kind": "story",
+     "section": "models",
+     "headline": "A small open model matches a larger one on coding (16)",
+     "summary": "Sample story 2b. The lab's own results; outside tests have not appeared yet.",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/2026-12-16/1",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ],
+     "topics": [
+      "sample"
+     ]
+    },
+    {
+     "id": "2026-12-16-ai-3",
+     "kind": "story",
+     "section": "builders",
+     "headline": "A two-person startup ships a tool for audit trails (16)",
+     "summary": "Sample story 2c about a bootstrapped company and what it sells.",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/2026-12-16/2",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ],
+     "topics": [
+      "sample"
+     ]
+    },
+    {
+     "id": "2026-12-16-ai-4",
+     "kind": "story",
+     "section": "where_ai_lands",
+     "headline": "A logistics firm puts an agent on its dispatch desk (16)",
+     "summary": "Sample story 2d about AI landing in operations work.",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/2026-12-16/3",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ],
+     "topics": [
+      "sample"
+     ]
+    },
+    {
+     "id": "2026-12-16-ai-5",
+     "kind": "also_today",
+     "section": "also_today",
+     "headline": "A chip maker opens a new plant (16)",
+     "summary": "Sample one-liner 2e.",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/2026-12-16/4",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ],
+     "topics": [
+      "sample"
+     ]
+    },
+    {
+     "id": "2026-12-16-ai-6",
+     "kind": "learning",
+     "section": "keep_learning",
+     "headline": "What a confounder is",
+     "summary": "Sample lesson 2f.",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/2026-12-16/5",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ],
+     "topics": [
+      "sample"
+     ]
+    }
+   ]
+  },
+  {
+   "v": 1,
+   "brief": "markets",
+   "edition": "daily",
+   "date": "2026-12-16",
+   "prices": {
+    "VOO": 639.83,
+    "SCHD": 30.5,
+    "QQQM": 250.25,
+    "VIG": 220.1,
+    "VXUS": 70.0
+   },
+   "day_change_pct": {
+    "VOO": 1.2,
+    "SCHD": -0.4,
+    "QQQM": 2.0,
+    "VIG": 0.0,
+    "VXUS": -1.1
+   },
+   "week_change_pct": {
+    "VOO": 2.2,
+    "SCHD": -1.9,
+    "QQQM": 5.5,
+    "VIG": 1.0,
+    "VXUS": 0.3
+   },
+   "items": [
+    {
+     "id": "2026-12-16-markets-1",
+     "kind": "story",
+     "section": "today",
+     "headline": "Stocks rise as rates ease (16)",
+     "summary": "Sample market story.",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/m1",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ]
+    },
+    {
+     "id": "2026-12-16-markets-2",
+     "kind": "story",
+     "section": "today",
+     "headline": "The dollar slips against the yen (16)",
+     "summary": "Sample market story two.",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/m2",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ]
+    },
+    {
+     "id": "2026-12-16-markets-3",
+     "kind": "small_shift",
+     "section": "small_shifts",
+     "headline": "Copper climbs",
+     "summary": "Sample shift.",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/m3",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ]
+    },
+    {
+     "id": "2026-12-16-markets-4",
+     "kind": "calendar",
+     "section": "tomorrow",
+     "headline": "",
+     "summary": "8:30 a.m. Jobs report",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/cal",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "v": 1,
+   "brief": "ai",
+   "edition": "daily",
+   "date": "2026-12-01",
+   "items": [
+    {
+     "id": "2026-12-01-ai-1",
+     "kind": "early",
+     "section": "early",
+     "headline": "An open benchmark for agent memory arrives (01)",
+     "summary": "Sample story 3a about agents that remember across sessions, with the authors' own scores.",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/2026-12-01/0",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ],
+     "topics": [
+      "sample"
+     ]
+    },
+    {
+     "id": "2026-12-01-ai-2",
+     "kind": "story",
+     "section": "models",
+     "headline": "A small open model matches a larger one on coding (01)",
+     "summary": "Sample story 3b. The lab's own results; outside tests have not appeared yet.",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/2026-12-01/1",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ],
+     "topics": [
+      "sample"
+     ]
+    },
+    {
+     "id": "2026-12-01-ai-3",
+     "kind": "story",
+     "section": "builders",
+     "headline": "A two-person startup ships a tool for audit trails (01)",
+     "summary": "Sample story 3c about a bootstrapped company and what it sells.",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/2026-12-01/2",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ],
+     "topics": [
+      "sample"
+     ]
+    },
+    {
+     "id": "2026-12-01-ai-4",
+     "kind": "story",
+     "section": "where_ai_lands",
+     "headline": "A logistics firm puts an agent on its dispatch desk (01)",
+     "summary": "Sample story 3d about AI landing in operations work.",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/2026-12-01/3",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ],
+     "topics": [
+      "sample"
+     ]
+    },
+    {
+     "id": "2026-12-01-ai-5",
+     "kind": "also_today",
+     "section": "also_today",
+     "headline": "A chip maker opens a new plant (01)",
+     "summary": "Sample one-liner 3e.",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/2026-12-01/4",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ],
+     "topics": [
+      "sample"
+     ]
+    },
+    {
+     "id": "2026-12-01-ai-6",
+     "kind": "learning",
+     "section": "keep_learning",
+     "headline": "What a confounder is",
+     "summary": "Sample lesson 3f.",
+     "links": [
+      {
+       "label": "Example",
+       "url": "https://example.com/2026-12-01/5",
+       "domain": "example.com",
+       "tier": "trusted"
+      }
+     ],
+     "topics": [
+      "sample"
+     ]
+    }
+   ]
+  }
+ ]
+}

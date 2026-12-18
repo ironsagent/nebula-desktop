@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1 · Sync from the Brief Log
+- Briefs now come from the Brief Log tab your brief runs already write, through a small script in the Nebula Engine sheet (`sheet-script/Code.gs`). The GitHub feed key is gone.
+- **Sync** on every brief, in Explore, in Settings and in the menu bar, plus **Clear and re-download**.
+- **App Sync**: your journal, progress, follows and votes are backed up to the sheet and brought in from another device on Sync; when both changed, Nebula asks.
+- Explore can mix in YouTube videos from approved channels (none approved yet).
+- Test data is now made up; no real brief content in this public repo.
+
 ## 0.1.0 · First Mac version
 - The Nebula daily page as a Mac app, with the same look, Romans 8 plan, journal and nebula settings.
 - Live Markets and AI briefs from the engine's feed, cached for offline.
